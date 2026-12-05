@@ -24,6 +24,8 @@ Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, 
 
 **API disponible.** `GET /api/market` liste les offres. `POST /api/matching` accepte par exemple `{"offerId":"frontend","skills":["React","TypeScript"]}` et renvoie les compétences présentes, les écarts et le pourcentage de couverture.
 
-**À raccorder.** Les clients serveur sont prêts pour l’import et l’analyse du CV, le coaching OpenAI, l’autorisation GitHub et la sauvegarde Supabase. Pour travailler sur ces intégrations, copier [.env.example](./.env.example) dans `.env.local`. GitHub utilise le jeton OAuth de l’utilisateur. Appliquer la migration SQL avant de sauvegarder les profils dans Supabase.
+**Coach Groq.** Ajouter `GROQ_API_KEY` à `.env.local` puis ouvrir `/coach` et cliquer sur **Générer un exercice avec le coach IA**. Pour Vercel, ajouter la même variable côté serveur dans les environnements visés puis redéployer. Chaque clic envoie le poste, la compétence à travailler et les compétences couvertes à Groq. Le modèle utilisé est `openai/gpt-oss-20b`. [Créer une clé Groq](https://console.groq.com/keys)
+
+**Autres intégrations.** L’extraction de compétences utilise OpenAI. GitHub utilise le jeton OAuth de l’utilisateur. Appliquer la migration SQL avant de sauvegarder les profils dans Supabase.
 
 **Vérifier ses changements.** Exécuter `npm run lint`, `npm run typecheck` et `npm run build`. Pour Vercel, utiliser la racine du dépôt et le préréglage Next.js avec Node.js 24.

@@ -1,4 +1,5 @@
 import { getDemoMatches } from "@/server/demo";
+import { ExerciseForm } from "./exercise-form";
 
 export const metadata = { title: "Coach" };
 
@@ -12,6 +13,7 @@ export default function Coach() {
           <h2 className="text-2xl font-semibold">{offer.title}</h2>
           <p className="my-3 text-sm font-semibold text-primary">{offer.missing.join(" · ")}</p>
           <p>{offer.practice}</p>
+          <ExerciseForm offerId={offer.id} />
         </section>
       ))}</div>
     </>
