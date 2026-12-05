@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   BarChart3,
   BriefcaseBusiness,
   Check,
   FileCheck2,
-  Github,
   LockKeyhole,
   Menu,
   ShieldCheck,
@@ -19,8 +18,6 @@ import {
 } from "lucide-react";
 import styles from "./page.module.css";
 
-type AuthMode = "login" | "register";
-
 function Brand() {
   return (
     <a className={styles.brand} href="#accueil" aria-label="SkillTrack, accueil">
@@ -30,81 +27,6 @@ function Brand() {
       </svg>
       <span>SkillTrack</span>
     </a>
-  );
-}
-
-function AuthDialog({
-  mode,
-  onClose,
-  onSwitch,
-}: {
-  mode: AuthMode;
-  onClose: () => void;
-  onSwitch: (next: AuthMode) => void;
-}) {
-  const isRegister = mode === "register";
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = oldOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose]);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage("");
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
-    const endpoint = isRegister ? "/auth/register" : "/auth/login";
-    const payload = isRegister ? { name, email, password } : { email, password };
-    try {
-      const response = await fetch(`${apiUrl}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Vérifiez vos informations et réessayez.");
-      setMessage(isRegister ? "Votre demande de création de compte a été envoyée." : "Connexion réussie.");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Une erreur est survenue.";
-      setMessage(errorMessage === "Failed to fetch"
-        ? "Le serveur SkillTrack ne répond pas. Vérifiez que l’API NestJS est démarrée."
-        : errorMessage);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className={styles.dialogBackdrop} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="auth-title">
-        <button className={styles.closeButton} type="button" onClick={onClose} aria-label="Fermer"><X size={20} /></button>
-        <Brand />
-        <span className={styles.eyebrow}>VOTRE ESPACE CARRIÈRE</span>
-        <h2 id="auth-title">{isRegister ? "Créez votre compte" : "Ravi de vous revoir"}</h2>
-        <p>{isRegister ? "Faites le point sur vos compétences et choisissez votre prochaine étape." : "Connectez-vous pour retrouver votre profil et votre trajectoire."}</p>
-        <form className={styles.authForm} onSubmit={submit}>
-          {isRegister && <label>Nom complet<input autoComplete="name" onChange={(event) => setName(event.target.value)} placeholder="Camille Martin" required value={name} /></label>}
-          <label>Adresse e-mail<input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="vous@exemple.fr" required type="email" value={email} /></label>
-          <label>Mot de passe<input autoComplete={isRegister ? "new-password" : "current-password"} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="8 caractères minimum" required type="password" value={password} /></label>
-          {message && <div className={styles.formMessage} role="status">{message}</div>}
-          <button className={styles.primaryButton} disabled={busy} type="submit">{busy ? "En cours…" : isRegister ? "Créer mon compte" : "Se connecter"}<ArrowRight size={17} /></button>
-        </form>
-        <div className={styles.authSwitch}>{isRegister ? "Vous avez déjà un compte ?" : "Vous découvrez SkillTrack ?"}<button type="button" onClick={() => isRegister ? window.location.assign("/dashboard") : onSwitch("register")}>{isRegister ? "Se connecter" : "Créer un compte"}</button></div>
-        <div className={styles.dialogPrivacy}><LockKeyhole size={14} /> Vos données restent privées et sous votre contrôle.</div>
-      </section>
-    </div>
   );
 }
 
@@ -148,12 +70,14 @@ function SkillBar({ label, value }: { label: string; value: number }) {
 }
 
 export default function Page() {
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const showAuth = (mode: AuthMode) => { setMenuOpen(false); setAuthMode(mode); };
   const goToDashboard = () => {
     setMenuOpen(false);
     window.location.assign("/dashboard");
+  };
+  const goToOnboarding = () => {
+    setMenuOpen(false);
+    window.location.assign("/onboarding");
   };
 
   return (
@@ -165,9 +89,9 @@ export default function Page() {
             <a href="#fonctionnement" onClick={() => setMenuOpen(false)}>Comment ça marche</a>
             <a href="#bilan" onClick={() => setMenuOpen(false)}>Votre bilan</a>
             <a href="#confidentialite" onClick={() => setMenuOpen(false)}>Confidentialité</a>
-            <div className={styles.mobileActions}><button type="button" onClick={goToDashboard}>Se connecter</button><button type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
+            <div className={styles.mobileActions}><button type="button" onClick={goToDashboard}>Tableau de bord</button><button type="button" onClick={goToOnboarding}>Commencer sans compte <ArrowRight size={16} /></button></div>
           </nav>
-          <div className={styles.headerActions}><button className={styles.loginButton} type="button" onClick={goToDashboard}>Se connecter</button><button className={styles.primaryButton} type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
+          <div className={styles.headerActions}><button className={styles.loginButton} type="button" onClick={goToDashboard}>Tableau de bord</button><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Commencer sans compte <ArrowRight size={16} /></button></div>
           <button className={styles.menuButton} type="button" aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </header>
@@ -175,7 +99,7 @@ export default function Page() {
       <main>
         <section className={styles.hero}>
           <div className={styles.container + " " + styles.heroGrid}>
-            <div className={styles.heroCopy}><span className={styles.kicker}><i /> VOTRE ESPACE CARRIÈRE IT</span><h1>Votre expérience<br /><span>fait la différence.</span></h1><p>Comprenez la valeur de vos compétences, voyez ce que recherche le marché et découvrez votre prochaine étape.</p><div className={styles.heroActions}><button className={styles.primaryButton} type="button" onClick={() => showAuth("register")}>Faire mon bilan <ArrowRight size={18} /></button><a className={styles.secondaryButton} href="#fonctionnement">Découvrir SkillTrack <span>↓</span></a></div><div className={styles.assurances}><span><Check size={15} /> Un profil appuyé sur des preuves</span><span><LockKeyhole size={14} /> Vos données restent privées</span></div></div>
+            <div className={styles.heroCopy}><span className={styles.kicker}><i /> VOTRE ESPACE CARRIÈRE IT</span><h1>Votre expérience<br /><span>fait la différence.</span></h1><p>Comprenez la valeur de vos compétences, voyez ce que recherche le marché et découvrez votre prochaine étape.</p><div className={styles.heroActions}><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Faire mon bilan <ArrowRight size={18} /></button><a className={styles.secondaryButton} href="#fonctionnement">Découvrir SkillTrack <span>↓</span></a></div><div className={styles.assurances}><span><Check size={15} /> Un profil appuyé sur des preuves</span><span><LockKeyhole size={14} /> Vos données restent privées</span></div></div>
             <div className={styles.heroVisual}><div className={styles.orb} /><DashboardPreview /></div>
           </div>
           <div className={styles.container + " " + styles.heroFootnote}><b>UN BILAN CLAIR, DES PREUVES VÉRIFIABLES, UNE TRAJECTOIRE SOURCÉE.</b><span>Pour les professionnels de l’IT et celles et ceux qui y évoluent.</span></div>
@@ -183,17 +107,17 @@ export default function Page() {
 
         <section className={styles.proofStrip}><div className={styles.container + " " + styles.proofGrid}><div className={styles.proofIntro}>Votre carrière mérite<br />une lecture plus claire.</div><Proof icon={<FileCheck2 size={19} />} title="Des preuves" text="Vos compétences reliées à des sources" /><Proof icon={<BarChart3 size={19} />} title="Des repères marché" text="Tendances, offres et métiers" /><Proof icon={<Target size={19} />} title="Une prochaine étape" text="Un plan adapté à votre objectif" /></div></section>
 
-        <section className={styles.section} id="bilan"><div className={styles.container}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>UN PROFIL QUI VOUS RESSEMBLE</span><h2>Faites le point.<br /><span>Avancez avec confiance.</span></h2></div><p>Votre CV raconte une partie de votre parcours. SkillTrack rassemble vos expériences, projets et certifications pour vous aider à mieux comprendre ce que vous savez déjà faire.</p></div><div className={styles.benefitGrid}><Benefit icon={<Sparkles size={22} />} number="01" eyebrow="VOTRE PASSEPORT" title="Vos compétences, avec leurs preuves" text="Reliez votre expérience à des projets, certifications et sources vérifiables. Vous gardez la main sur ce que vous partagez." detail={<div className={styles.evidence}><span><Check size={13} /></span><div><b>Projet React</b><small>GitHub · vérifié</small></div><strong>Vérifiée</strong></div>} /><Benefit icon={<TrendingUp size={22} />} number="02" eyebrow="LE MARCHÉ" title="Des tendances sourcées et datées" text="Explorez les métiers, compétences et technologies recherchés. Chaque indicateur doit vous aider à comprendre une évolution." detail={<div className={styles.marketMini}><span>React</span><i><b /></i><strong>En hausse</strong><small>Exemple d’indicateurs · Données à connecter</small></div>} /><Benefit icon={<Target size={22} />} number="03" eyebrow="VOTRE TRAJECTOIRE" title="Un plan qui part de votre objectif" text="Choisissez un poste, un secteur et un horizon. Identifiez les compétences à renforcer et les prochaines actions possibles." detail={<div className={styles.nextStep}><b>01</b><span><strong>Renforcer SQL</strong><small>Priorité pour votre objectif</small></span><ArrowRight size={17} /></div>} /></div></div></section>
+        <section className={styles.section} id="bilan"><div className={styles.container}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>UN PROFIL QUI VOUS RESSEMBLE</span><h2>Faites le point.<br /><span>Avancez avec confiance.</span></h2></div><p>Votre CV raconte une partie de votre parcours. SkillTrack rassemble vos expériences, projets et certifications pour vous aider à mieux comprendre ce que vous savez déjà faire.</p></div><div className={styles.benefitGrid}><Benefit icon={<Sparkles size={22} />} number="01" eyebrow="VOTRE PASSEPORT" title="Vos compétences, avec leurs preuves" text="Reliez votre expérience à des projets, certifications et sources vérifiables. Vous gardez la main sur ce que vous partagez." detail={<div className={styles.evidence}><span><Check size={13} /></span><div><b>Projet React</b><small>CV · texte masqué</small></div><strong>Vérifiée</strong></div>} /><Benefit icon={<TrendingUp size={22} />} number="02" eyebrow="LE MARCHÉ" title="Des tendances sourcées et datées" text="Explorez les métiers, compétences et technologies recherchés. Chaque indicateur doit vous aider à comprendre une évolution." detail={<div className={styles.marketMini}><span>React</span><i><b /></i><strong>En hausse</strong><small>Exemple d’indicateurs · Données à connecter</small></div>} /><Benefit icon={<Target size={22} />} number="03" eyebrow="VOTRE TRAJECTOIRE" title="Un plan qui part de votre objectif" text="Choisissez un poste, un secteur et un horizon. Identifiez les compétences à renforcer et les prochaines actions possibles." detail={<div className={styles.nextStep}><b>01</b><span><strong>Renforcer SQL</strong><small>Priorité pour votre objectif</small></span><ArrowRight size={17} /></div>} /></div></div></section>
 
-        <section className={styles.process} id="fonctionnement"><div className={styles.container + " " + styles.processGrid}><div><span className={styles.eyebrow}>SIMPLE, À VOTRE RYTHME</span><h2>De votre parcours<br />à votre prochaine étape.</h2><p>Rassemblez les informations utiles pour prendre une décision éclairée sur la suite de votre carrière.</p><button className={styles.primaryButton} type="button" onClick={() => showAuth("register")}>Commencer mon bilan <ArrowRight size={17} /></button></div><div className={styles.steps}><Step number="01" icon={<FileCheck2 size={19} />} title="Importez votre parcours" text="Ajoutez votre CV et connectez vos sources de preuves si vous le souhaitez." /><Step number="02" icon={<Sparkles size={19} />} title="Découvrez votre profil" text="Visualisez vos compétences, leur niveau et les éléments qui les appuient." /><Step number="03" icon={<Target size={19} />} title="Choisissez votre prochaine étape" text="Comparez votre profil au marché et construisez une trajectoire réaliste." /></div></div></section>
+        <section className={styles.process} id="fonctionnement"><div className={styles.container + " " + styles.processGrid}><div><span className={styles.eyebrow}>SIMPLE, À VOTRE RYTHME</span><h2>De votre parcours<br />à votre prochaine étape.</h2><p>Rassemblez les informations utiles pour prendre une décision éclairée sur la suite de votre carrière.</p><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Commencer mon bilan <ArrowRight size={17} /></button></div><div className={styles.steps}><Step number="01" icon={<FileCheck2 size={19} />} title="Importez votre parcours" text="Importez votre CV sans créer de compte." /><Step number="02" icon={<Sparkles size={19} />} title="Découvrez votre profil" text="Visualisez vos compétences, leur niveau et les éléments qui les appuient." /><Step number="03" icon={<Target size={19} />} title="Choisissez votre prochaine étape" text="Comparez votre profil au marché et construisez une trajectoire réaliste." /></div></div></section>
 
-        <section className={styles.privacySection} id="confidentialite"><div className={styles.container + " " + styles.privacyCard}><span className={styles.privacyIcon}><ShieldCheck size={25} /></span><div><span className={styles.eyebrow}>VOUS GARDEZ LE CONTRÔLE</span><h2>Vos données professionnelles vous appartiennent.</h2><p>Choisissez les sources à connecter et les preuves à partager. Les indicateurs affichent leur source et leur date.</p></div><div className={styles.privacyPoints}><span><Check size={14} /> Partage à votre initiative</span><span><Check size={14} /> Sources visibles</span><span><Check size={14} /> Suppression de votre compte</span></div></div></section>
+        <section className={styles.privacySection} id="confidentialite"><div className={styles.container + " " + styles.privacyCard}><span className={styles.privacyIcon}><ShieldCheck size={25} /></span><div><span className={styles.eyebrow}>VOUS GARDEZ LE CONTRÔLE</span><h2>Vos données professionnelles vous appartiennent.</h2><p>Choisissez les informations professionnelles que vous souhaitez conserver dans votre profil. Les indicateurs affichent leur source et leur date.</p></div><div className={styles.privacyPoints}><span><Check size={14} /> Partage à votre initiative</span><span><Check size={14} /> Sources visibles</span><span><Check size={14} /> Effacement du texte à tout moment</span></div></div></section>
 
-        <section className={styles.ctaSection}><div className={styles.container + " " + styles.cta}><div><span className={styles.eyebrow}>VOTRE EXPÉRIENCE FAIT LA DIFFÉRENCE</span><h2>Prêt à voir votre parcours autrement ?</h2><p>Commencez par faire le point sur ce que vous savez déjà faire.</p></div><button className={styles.lightButton} type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={18} /></button><div className={styles.ctaBars}><i /><i /><i /><i /></div></div></section>
+        <section className={styles.ctaSection}><div className={styles.container + " " + styles.cta}><div><span className={styles.eyebrow}>VOTRE EXPÉRIENCE FAIT LA DIFFÉRENCE</span><h2>Prêt à voir votre parcours autrement ?</h2><p>Commencez par faire le point sur ce que vous savez déjà faire.</p></div><button className={styles.lightButton} type="button" onClick={goToOnboarding}>Commencer sans compte <ArrowRight size={18} /></button><div className={styles.ctaBars}><i /><i /><i /><i /></div></div></section>
       </main>
 
       <footer className={styles.footer}><div className={styles.container + " " + styles.footerTop}><div><Brand /><p>Un bilan clair, des preuves vérifiables,<br />une trajectoire sourcée.</p></div><nav><a href="#fonctionnement">Comment ça marche</a><a href="#bilan">Votre bilan</a><a href="#confidentialite">Confidentialité</a></nav><span><LockKeyhole size={14} /> Vos données restent privées</span></div><div className={styles.container + " " + styles.footerBottom}><span>© {new Date().getFullYear()} SkillTrack</span><span>Les indicateurs présentés en exemple ne constituent pas une estimation réelle.</span><a href="#accueil">Retour en haut ↑</a></div></footer>
-      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onSwitch={setAuthMode} />}
+      
     </div>
   );
 }

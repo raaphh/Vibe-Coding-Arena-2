@@ -1,23 +1,16 @@
 import Link from "next/link";
+import AppSidebar from "@/components/app-sidebar";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import {
   Activity,
   ArrowRight,
   Award,
-  Bell,
   BriefcaseBusiness,
   Check,
-  ChevronRight,
-  Code2,
-  FileBadge2,
   FolderKanban,
-  House,
   LockKeyhole,
-  Settings,
-  Share2,
   Sparkles,
-  Target,
   TrendingUp,
   UserRound,
 } from "lucide-react";
@@ -25,18 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { demoSkills, getDemoMatches } from "@/server/demo";
 
 export const metadata = { title: "Tableau de bord" };
-
-const navigation = [
-  { label: "Vue d’ensemble", href: "/dashboard", icon: House, active: true },
-  { label: "Premier bilan", href: "/onboarding", icon: Sparkles },
-  { label: "Marché", href: "/marche", icon: TrendingUp },
-  { label: "Passeport", href: "/onboarding", icon: FileBadge2 },
-  { label: "Coach prédictif", href: "/coach", icon: Target },
-  { label: "Opportunités", href: "/opportunites", icon: BriefcaseBusiness, count: "186" },
-  { label: "Défi technique", href: "/dashboard#defi", icon: Code2 },
-  { label: "Données et partages", href: "/dashboard#partage", icon: Share2 },
-  { label: "Sources et paramètres", href: "/dashboard#sources", icon: Settings },
-];
 
 export default async function Dashboard({ searchParams }: PageProps<"/dashboard">) {
   const { offre } = await searchParams;
@@ -54,53 +35,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   return (
     <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#f5f7fb] text-[#202c43]">
       <div className="flex min-h-screen">
-        <aside className="hidden w-[296px] shrink-0 flex-col bg-[#1e3264] px-4 py-7 text-white lg:flex">
-          <Link href="/dashboard" className="mb-12 flex items-center gap-3 px-3 text-[25px] font-bold tracking-tight" >
-            <span className="grid size-10 place-items-center rounded-xl border-2 border-white/80 text-[#f4b17c]">◆</span>
-            SkillTrack
-          </Link>
-          <p className="mb-4 px-4 text-xs font-extrabold tracking-[0.12em] text-[#aebcdd]">ESPACE CARRIÈRE</p>
-          <nav aria-label="Espace carrière" className="space-y-1">
-            {navigation.map(({ label, href, icon: Icon, active, count }) => (
-              <Link
-                key={label}
-                href={href}
-                style={active ? { color: "#263e78" } : undefined}
-                className={`flex min-h-12 items-center gap-4 rounded-xl px-4 text-[15px] transition ${active ? "bg-white font-semibold text-[#263e78]" : "text-[#d1d9ec] hover:bg-white/10 hover:text-white"}`}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span className="flex-1">{label}</span>
-                {count && <span className="rounded-full bg-[#e6a16f] px-2.5 py-1 text-xs font-bold text-white">{count}</span>}
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-auto">
-            <p className="mb-5 flex items-center gap-2 px-3 text-xs text-[#b8c5e1]"><LockKeyhole size={15} /> Vos données restent privées</p>
-            <div className="flex items-center gap-3 border-t border-white/15 px-2 pt-5">
-              <span className="grid size-11 place-items-center rounded-full bg-[#e4ebff] text-sm font-bold text-[#294681]">MD</span>
-              <span className="min-w-0 flex-1"><b className="block text-sm">Marc</b><small className="text-xs text-[#b8c5e1]">Chef de projet IT</small></span>
-              <ChevronRight size={18} />
-            </div>
-          </div>
-        </aside>
+        <AppSidebar />
 
         <div className="min-w-0 flex-1">
-          <header className="flex min-h-[88px] flex-wrap items-center justify-between gap-4 border-b border-[#e1e6ef] bg-white px-5 py-4 sm:px-8 lg:px-12">
-            <div className="flex items-center gap-2 rounded-xl border border-[#e0e5ee] bg-[#f8f9fc] p-1.5">
-              <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
-                <span className="grid size-8 place-items-center rounded-full bg-[#e5ebf8] text-xs font-bold text-[#294681]">MD</span>
-                <span><small className="block text-[9px] uppercase tracking-wider text-[#7b8495]">Profil reconversion</small><b className="text-sm">Marc</b></span>
-              </div>
-              <div className="hidden items-center gap-2 px-3 py-2 sm:flex">
-                <span className="grid size-8 place-items-center rounded-full bg-[#e5ebf8] text-xs font-bold text-[#294681]">LB</span>
-                <span><small className="block text-[9px] uppercase tracking-wider text-[#7b8495]">Profil premier poste</small><b className="text-sm text-[#697386]">Léa</b></span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <button aria-label="Notifications" className="grid size-10 place-items-center rounded-lg text-[#68748b] hover:bg-[#f3f5f9]"><Bell size={20} /></button>
-              <button className="hidden items-center gap-2 rounded-lg border border-[#d6deeb] px-4 py-3 text-sm font-semibold text-[#2a467f] hover:bg-[#f7f9fc] sm:flex"><Share2 size={17} /> Partager mon passeport</button>
-            </div>
-          </header>
 
           <main className="mx-auto max-w-[1500px] space-y-6 px-5 py-7 sm:px-8 lg:px-12 lg:py-9">
             <div className="flex flex-wrap items-end justify-between gap-4">

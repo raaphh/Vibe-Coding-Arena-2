@@ -1,15 +1,15 @@
 "use client";
 
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import RadarChart from "@/components/radar-chart";
 import { Badge } from "@/components/ui/badge";
 import { DEPARTEMENTS } from "@/features/market/departements";
 import { dataEmploiUrl, escoPage, offersTrend, offersUrl } from "@/features/market/display";
 import type { NormalizedSkill } from "@/features/market/esco";
-import type { AxisScore, DetectedSkill, MarketFitResult, RankedJob, RepositoryProof } from "@/features/market/jobs";
+import type { AxisScore, DetectedSkill, MarketFitResult, RankedJob } from "@/features/market/jobs";
 import { readProfile, readServerProfile, subscribeProfile, type ProfileSnapshot } from "./profile-store";
 
-type Analysis = { id: number; key: string; origin: ProfileSnapshot["origin"]; result: MarketFitResult };
+type Analysis = { id: number; key: string; result: MarketFitResult };
 type Skill = NormalizedSkill<DetectedSkill>;
 
 const analysisError = "L’analyse n’a pas pu aboutir. Réessayez.";
@@ -20,8 +20,8 @@ const percent = (value: number) => `${value} %`;
 const visibleSkills = 8;
 const link = "text-primary underline-offset-2 hover:underline";
 
-function profileKey({ text, repositories }: ProfileSnapshot) {
-  return JSON.stringify([text.trim(), repositories.map(({ url }) => url)]);
+function profileKey({ text }: ProfileSnapshot) {
+  return text.trim();
 }
 
 function plural(value: number, singular: string, several: string) {
@@ -29,16 +29,7 @@ function plural(value: number, singular: string, several: string) {
 }
 
 function describeInputs(profile: ProfileSnapshot) {
-  const parts: string[] = [];
-  if (profile.text.trim()) parts.push(profile.origin === "linkedin" ? "texte du profil LinkedIn" : "texte du CV");
-  parts.push(profile.repositories.length ? plural(profile.repositories.length, "dépôt GitHub", "dépôts GitHub") : "aucun dépôt GitHub");
-  return parts.join(" · ");
-}
-
-function proofsOf(skill: Skill) {
-  const proofs = new Map<string, RepositoryProof>();
-  for (const match of skill.matches) for (const proof of match.repositories) proofs.set(proof.url, proof);
-  return [...proofs.values()];
+  return profile.text.trim() ? "texte du CV" : "aucun CV importé";
 }
 
 function offersPerJobseeker(job: RankedJob) {
@@ -59,33 +50,18 @@ function NewTab() {
 }
 
 function SkillCard({ skill, origin }: { skill: Skill; origin: string }) {
-  const proofs = proofsOf(skill);
   const fromProfile = skill.matches.some(({ cv }) => cv);
   return (
-    <li className="rounded-lg border border-border p-3">
+    <li className="rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-semibold">{skill.matches.map(({ name }) => name).join(", ")}</p>
-        <span className="flex shrink-0 gap-1">
-          {fromProfile && <Badge variant="outline">{origin}</Badge>}
-          {proofs.length > 0 && <Badge>GitHub</Badge>}
-        </span>
+        {fromProfile && <Badge variant="outline">{origin}</Badge>}
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {skill.esco ? (
           <>ESCO : <a href={escoPage(skill.esco.uri)} target="_blank" rel="noreferrer" className={link}>{skill.esco.label}<NewTab /></a></>
         ) : "Hors référentiel ESCO"}
       </p>
-      {proofs.length > 0 && (
-        <p className="mt-1 wrap-anywhere text-xs">
-          {proofs.length > 1 ? "Preuves" : "Preuve"} :{" "}
-          {proofs.map((proof, index) => (
-            <Fragment key={proof.url}>
-              {index > 0 && ", "}
-              <a href={proof.url} target="_blank" rel="noreferrer" className={link}>{proof.name}<NewTab /></a>
-            </Fragment>
-          ))}
-        </p>
-      )}
     </li>
   );
 }
@@ -95,7 +71,7 @@ export default function MarketFit() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const ready = Boolean(profile.text.trim()) || profile.repositories.length > 0;
+  const ready = Boolean(profile.text.trim());
   const stale = analysis !== null && analysis.key !== profileKey(profile);
 
   async function analyse() {
@@ -107,14 +83,14 @@ export default function MarketFit() {
       const response = await fetch("/api/market-fit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: snapshot.text, repositories: snapshot.repositories }),
+        body: JSON.stringify({ text: snapshot.text, repositories: [] }),
       });
       const body: MarketFitResult | { error: string } | null = await response.json().catch(() => null);
       if (!response.ok || !body || "error" in body) {
         setError(body && "error" in body ? body.error : analysisError);
         return;
       }
-      setAnalysis({ id: (analysis?.id ?? 0) + 1, key: profileKey(snapshot), origin: snapshot.origin, result: body });
+      setAnalysis({ id: (analysis?.id ?? 0) + 1, key: profileKey(snapshot), result: body });
     } catch {
       setError(analysisError);
     } finally {
@@ -126,18 +102,15 @@ export default function MarketFit() {
     <section id="analyse" className="panel mt-5 min-w-0" aria-labelledby="market-fit-heading">
       <h2 id="market-fit-heading" className="text-xl font-semibold">Analyse du profil</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Compétences normalisées avec le référentiel européen ESCO, preuves GitHub, métiers cibles et écarts,
-        puis offres en France classées par compatibilité, avec la tendance du marché.
+        Compétences repérées dans votre CV et reliées au référentiel européen ESCO, métiers cibles et écarts,
+        puis offres en France classées par compatibilité, avec les tendances du marché.
       </p>
       {ready ? (
         <p className="mt-3 text-sm">À analyser : <strong>{describeInputs(profile)}</strong></p>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">
-          Importez un CV ou votre profil LinkedIn, puis ajoutez des dépôts GitHub : l’analyse s’appuie sur les deux.
+          Importez votre CV pour lancer une analyse de votre profil. Aucun compte n’est nécessaire.
         </p>
-      )}
-      {ready && !profile.repositories.length && (
-        <p className="mt-1 text-sm text-muted-foreground">Ajoutez des dépôts dans le panneau GitHub pour prouver vos compétences techniques.</p>
       )}
       <button type="button" className="action mt-4 disabled:opacity-60" disabled={!ready || pending || profile.busy} onClick={analyse}>
         {pending ? "Analyse en cours…" : analysis ? "Relancer l’analyse" : "Analyser mon profil"}
@@ -148,26 +121,22 @@ export default function MarketFit() {
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
 
       {analysis && (
-        <AnalysisResult key={analysis.id} result={analysis.result} origin={analysis.origin} dimmed={stale || pending} />
+        <AnalysisResult key={analysis.id} result={analysis.result} dimmed={stale || pending} />
       )}
     </section>
   );
 }
 
 /** Résultat d'une analyse : compétences, métiers cibles, écarts et offres. */
-export function AnalysisResult({ result, origin, dimmed = false }: {
+export function AnalysisResult({ result, dimmed = false }: {
   result: MarketFitResult;
-  origin: ProfileSnapshot["origin"];
   dimmed?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(result.jobs[0]?.code ?? null);
   const [departement, setDepartement] = useState("");
   const [showAllSkills, setShowAllSkills] = useState(false);
-  const originLabel = origin === "linkedin" ? "LinkedIn" : "CV";
-  const best = result.jobs[0];
+    const best = result.jobs[0];
   const job = result.jobs.find(({ code }) => code === selected) ?? best;
-  const detected = new Map(result.skills.flatMap(({ matches }) => matches).map((skill) => [skill.name.toLowerCase(), skill]));
-  const provenOnGitHub = (name: string) => (detected.get(name.toLowerCase())?.repositories.length ?? 0) > 0;
   const gaps = job
     ? job.axes
       .filter(({ score, expected }) => score < expected)
@@ -177,13 +146,11 @@ export function AnalysisResult({ result, origin, dimmed = false }: {
   const skills = result.skills;
   const shownSkills = showAllSkills ? skills : skills.slice(0, visibleSkills);
   const escoCount = skills.filter(({ esco }) => esco).length;
-  const githubCount = skills.filter((skill) => proofsOf(skill).length > 0).length;
   const place = DEPARTEMENTS.find(([code]) => code === departement);
 
   function axisDetails(axis: AxisScore | undefined) {
     if (!axis?.found.length) return "Rien de repéré dans le profil";
-    const proven = axis.found.filter(provenOnGitHub);
-    return `Repéré : ${axis.found.join(", ")}${proven.length ? ` · prouvé sur GitHub : ${proven.join(", ")}` : ""}`;
+    return `Repéré dans le CV : ${axis.found.join(", ")}`;
   }
 
   return (
@@ -193,12 +160,11 @@ export function AnalysisResult({ result, origin, dimmed = false }: {
         {skills.length ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              {plural(skills.length, "compétence repérée", "compétences repérées")}, dont {count.format(escoCount)} reliée{escoCount > 1 ? "s" : ""} à ESCO
-              et {count.format(githubCount)} prouvée{githubCount > 1 ? "s" : ""} par un dépôt GitHub.
+              {plural(skills.length, "compétence repérée", "compétences repérées")}, dont {count.format(escoCount)} reliée{escoCount > 1 ? "s" : ""} au référentiel ESCO.
             </p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {shownSkills.map((skill) => (
-                <SkillCard key={skill.esco?.uri ?? skill.matches[0]?.name} skill={skill} origin={originLabel} />
+                <SkillCard key={skill.esco?.uri ?? skill.matches[0]?.name} skill={skill} origin="CV" />
               ))}
             </ul>
             {skills.length > visibleSkills && (
@@ -283,7 +249,7 @@ export function AnalysisResult({ result, origin, dimmed = false }: {
                           <td className="py-1.5 pr-3 text-right tabular-nums">{percent(axis.score)}</td>
                           <td className="py-1.5 pr-3 text-right tabular-nums">{percent(axis.expected)}</td>
                           <td className="py-1.5 text-muted-foreground">
-                            {axis.found.map((name) => (provenOnGitHub(name) ? `${name} (GitHub)` : name)).join(", ") || "—"}
+                            {axis.found.join(", ") || "—"}
                           </td>
                         </tr>
                       ))}
@@ -376,8 +342,7 @@ export function AnalysisResult({ result, origin, dimmed = false }: {
           </p>
         )}
         <p>
-          Compétences : mots-clés repérés dans le texte du {originLabel === "LinkedIn" ? "profil LinkedIn" : "CV"} et dans les dépôts GitHub retenus
-          (langage principal, sujets, description), rattachés au référentiel européen ESCO. Adéquation : part des compétences clés du métier couvertes.
+          Compétences : mots-clés repérés dans le CV, rattachés au référentiel européen ESCO. Adéquation : part des compétences clés du métier couvertes.
         </p>
         <p>Seuls des codes métier ROME sont envoyés à France Travail, jamais le texte du profil.</p>
       </div>
