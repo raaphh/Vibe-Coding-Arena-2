@@ -1,63 +1,63 @@
 import { z } from "zod";
-import catalog from "../../data/demo/coach-catalog.json" with { type: "json" };
 
 const label = z.string().trim().min(1).max(120);
-
 export const goalSchema = z.object({
-  currentRole: label,
-  target: z.enum(["frontend", "data"]),
-  sector: label,
-  months: z.number().int().min(1).max(36),
-  location: label,
+  currentRole: label, target: z.enum(["frontend", "data"]), sector: label,
+  months: z.number().int().min(1).max(36), location: label,
 });
-
 export const projectionInput = z.object({
-  goal: goalSchema,
-  cv: z.object({ skills: z.array(z.object({ name: label })).max(150) }),
+  goal: goalSchema, cv: z.object({ skills: z.array(z.object({ name: label })).max(150) }),
+});
+export type Goal = z.infer<typeof goalSchema>;
+export type ProjectionInput = z.infer<typeof projectionInput>;
+
+export type Skill = { name: string; url: string };
+export type Course = { title: string; url: string; description: string };
+export type Observation = { period: string; value: number };
+export type Series = { previous: Observation; current: Observation; signal: string };
+export type Market = { scope: string; url: string; vacancies: Series | null; occupied: Series | null };
+export type Evidence = {
+  checkedAt: string; occupation: string; occupationUrl: string; skills: Skill[];
+  courses: Course[]; market: Market | null; notices: string[];
+};
+
+export const analysisSchema = z.object({
+  matched: z.array(z.object({ skill: z.number().int().nonnegative(), cv: z.number().int().nonnegative() })),
+  priorities: z.array(z.object({ skill: z.number().int().nonnegative(), reason: z.string().trim().min(1) })),
+  feasibility: z.string().trim().min(1), exercise: z.string().trim().min(1),
+  successCriterion: z.string().trim().min(1),
+  courses: z.array(z.object({ course: z.number().int().nonnegative(), skills: z.array(z.number().int().nonnegative()) })),
 });
 
-export type Goal = z.infer<typeof goalSchema>;
-
-function trend([previous, current]: number[]) {
-  const change = Math.round(1000 * (current - previous) / previous) / 10;
-  const signal = change > 2 ? "En croissance" : change < -2 ? "En repli" : "Stable";
-  return { previous, current, change, signal };
+export function assembleProjection(input: ProjectionInput, evidence: Evidence, raw: unknown) {
+  const analysis = analysisSchema.parse(raw);
+  const known = new Set<number>();
+  const matched = analysis.matched.map(({ skill, cv }) => {
+    if (!evidence.skills[skill] || !input.cv.skills[cv] || known.has(skill)) throw new Error("Correspondance IA invalide.");
+    known.add(skill);
+    return { ...evidence.skills[skill], evidence: input.cv.skills[cv].name };
+  });
+  const missing = new Set<number>();
+  const gaps = analysis.priorities.map(({ skill, reason }) => {
+    if (!evidence.skills[skill] || known.has(skill) || missing.has(skill)) throw new Error("Priorité IA invalide.");
+    missing.add(skill);
+    return { ...evidence.skills[skill], reason };
+  });
+  if (known.size + missing.size !== evidence.skills.length) throw new Error("Analyse incomplète du référentiel.");
+  const seenCourses = new Set<number>();
+  const training = analysis.courses.flatMap(({ course, skills }) => {
+    if (!evidence.courses[course] || seenCourses.has(course) || skills.some(id => !missing.has(id))) {
+      throw new Error("Référence de formation invalide.");
+    }
+    seenCourses.add(course);
+    const covered = [...new Set(skills)].map(id => evidence.skills[id].name);
+    return covered.length ? [{ title: evidence.courses[course].title, url: evidence.courses[course].url,
+      skills: covered, gapShare: Math.round(100 * covered.length / missing.size) }] : [];
+  }).sort((a,b) => b.gapShare - a.gapShare);
+  return { goal: input.goal, checkedAt: evidence.checkedAt, occupation: evidence.occupation,
+    occupationUrl: evidence.occupationUrl, feasibility: analysis.feasibility, matched, gaps,
+    exercise: analysis.exercise, successCriterion: analysis.successCriterion,
+    coverage: Math.round(100 * matched.length / evidence.skills.length), training, market: evidence.market,
+    notices: evidence.notices };
 }
-
-export function projectGoal({ goal, cv }: z.infer<typeof projectionInput>) {
-  const normalize = (value: string) => value.trim().toLocaleLowerCase("fr");
-  const known = new Set(cv.skills.map(({ name }) => normalize(name)));
-  const requirements = catalog.requirements[goal.target];
-  const gaps = requirements.filter(({ skill }) => !known.has(normalize(skill)))
-    .sort((a, b) => b.importance - a.importance);
-  const matched = requirements.filter(({ skill }) => known.has(normalize(skill))).map(({ skill }) => skill);
-  const missingWeight = gaps.reduce((sum, gap) => sum + gap.importance, 0);
-  const totalWeight = requirements.reduce((sum, item) => sum + item.importance, 0);
-  const requiredHours = gaps.reduce((sum, gap) => sum + gap.hours, 0);
-  const hoursPerMonth = 12;
-  const availableHours = goal.months * hoursPerMonth;
-  let remainingHours = availableHours;
-  let projectedWeight = totalWeight - missingWeight;
-  for (const gap of gaps) {
-    if (remainingHours < gap.hours) break;
-    remainingHours -= gap.hours;
-    projectedWeight += gap.importance;
-  }
-  const feasibility = !gaps.length ? "Compétences déjà couvertes"
-    : requiredHours <= availableHours ? "Accessible à cet horizon" : "Horizon ambitieux";
-  const market = catalog.trends.find((row) =>
-    normalize(row.sector) === normalize(goal.sector) && normalize(row.location) === normalize(goal.location));
-  const training = catalog.courses.map((course) => {
-    const covered = gaps.filter(({ skill }) => course.skills.includes(skill));
-    const weight = covered.reduce((sum, gap) => sum + gap.importance, 0);
-    return { title: course.title, affiliated: course.affiliated, skills: covered.map(({ skill }) => skill),
-      gapShare: missingWeight ? Math.round(100 * weight / missingWeight) : 0 };
-  }).filter((course) => course.gapShare > 0).sort((a, b) => b.gapShare - a.gapShare);
-  return { source: "demo", goal, matched, gaps, training, hoursPerMonth, availableHours, requiredHours, feasibility,
-    coverage: Math.round(100 * (totalWeight - missingWeight) / totalWeight),
-    projectedCoverage: Math.round(100 * projectedWeight / totalWeight),
-    market: market ? { periods: ["T2 2026", "T3 2026"], offers: trend(market.offers), jobs: trend(market.jobs) } : null,
-  };
-}
-
-export type Projection = ReturnType<typeof projectGoal>;
+export type Projection = ReturnType<typeof assembleProjection>;

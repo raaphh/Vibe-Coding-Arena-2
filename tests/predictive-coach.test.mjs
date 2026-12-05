@@ -1,43 +1,23 @@
-import assert from "node:assert/strict";
 import test from "node:test";
+import assert from "node:assert/strict";
+import { projectionInput, assembleProjection } from "../src/features/ai/projection.ts";
 import cvs from "../src/data/demo/cvs.json" with { type: "json" };
-import profile from "../src/data/demo/profile.json" with { type: "json" };
-import { projectionInput, projectGoal } from "../src/features/ai/projection.ts";
 
-const goal = { currentRole: "Assistant administratif", target: "data", sector: "Numérique", months: 3, location: "Bruxelles" };
-test("CV en reconversion : horizon, priorités et couverture des formations", () => {
-  const report = projectGoal({ cv: cvs[0], goal });
-  assert.equal(report.coverage, 0);
-  assert.equal(report.projectedCoverage, 42);
-  assert.equal(report.feasibility, "Horizon ambitieux");
-  assert.deepEqual(report.gaps.map(gap => gap.skill), ["SQL", "Statistiques", "Python"]);
-  assert.deepEqual(report.training.map(course => course.gapShare), [75,58,42]);
-  assert.ok(report.training.every(course => course.affiliated));
-  const later = projectGoal({ cv: cvs[0], goal: { ...goal, months: 12 } });
-  assert.equal(later.projectedCoverage, 100);
-  assert.equal(later.feasibility, "Accessible à cet horizon");
+const input = { goal: { currentRole:"Analyste", target:"data", sector:"Numérique", location:"Bruxelles", months:6 }, cv:cvs[1] };
+const evidence = { occupation:"Analyste", occupationUrl:"https://example.test/role", skills:[{name:"SQL",url:"https://example.test/sql"},{name:"Python",url:"https://example.test/python"}],
+  courses:[{title:"Python",url:"https://example.test/course",description:"Exercices Python"}], market:null, notices:[], checkedAt:"2026-01-01" };
+const generated = { matched:[{skill:0,cv:0}],priorities:[{skill:1,reason:"Pratiquer sur un projet."}],feasibility:"À vérifier selon le temps disponible.",
+  exercise:"Analyser une table.",successCriterion:"Calculs reproductibles.",courses:[{course:0,skills:[1]}] };
+test("retourne les titres et liens des sources et les rapprochements du CV",()=>{
+  assert.equal(projectionInput.safeParse(input).success,true);
+  const result=assembleProjection(input,evidence,generated);
+  assert.equal(result.coverage,50);
+  assert.equal(result.training[0].gapShare,100);
+  assert.equal(result.training[0].url,evidence.courses[0].url);
+  assert.equal(result.matched[0].evidence,"SQL");
+  assert.equal(result.market,null);
 });
-test("CV confirmé : aucune formation pour un écart nul", () => {
-  const report = projectGoal({ cv: cvs[1], goal });
-  assert.equal(report.coverage, 100);
-  assert.equal(report.requiredHours, 0);
-  assert.deepEqual(report.training, []);
-});
-test("CV junior : formation ciblée et couverture indépendante des doublons", () => {
-  const report = projectGoal({ cv: { skills: [...profile.skills, {name:" react "}] }, goal: { ...goal, target: "frontend" } });
-  assert.deepEqual(report.gaps.map(gap => gap.skill), ["Accessibilité"]);
-  assert.equal(report.coverage, 75);
-  assert.equal(report.training[0].gapShare, 100);
-});
-test("les volumes, les signaux et l’absence de données dépendent du secteur et du lieu", () => {
-  for (const [sector, location, signal] of [["Numérique","Bruxelles","En croissance"],["Numérique","Lille","Stable"],["Services","Bruxelles","En repli"]]) {
-    const { market } = projectGoal({ cv: profile, goal: { ...goal, sector, location } });
-    assert.equal(market.offers.signal, signal);
-    assert.equal(market.jobs.signal, signal);
-  }
-  assert.equal(projectGoal({ cv: profile, goal: { ...goal, location: "Namur" } }).market, null);
-});
-test("le contrat accepte le CV extrait et refuse un objectif invalide", () => {
-  assert.ok(projectionInput.safeParse({ cv: profile, goal }).success);
-  assert.equal(projectionInput.safeParse({ cv: profile, goal: { ...goal, months: -1 } }).success, false);
+test("rejette les sources inventées, les omissions et les compétences déjà couvertes",()=>{
+  for(const override of [{courses:[{course:2,skills:[1]}]},{courses:[{course:0,skills:[0]}]},{priorities:[]},{matched:[{skill:0,cv:99}]}])
+    assert.throws(()=>assembleProjection(input,evidence,{...generated,...override}));
 });

@@ -6,6 +6,7 @@ export function GoalForm({ goal, cvId }: { goal: Goal; cvId: string }) {
   const field = "mt-1 block w-full rounded-lg border border-input bg-card p-2";
   return (
     <form action="/coach" className="panel mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <input type="hidden" name="analyser" value="1" />
       <label>CV fictif<select className={field} name="cv" defaultValue={cvId}>
         {demoCvs.map(cv => <option key={cv.id} value={cv.id}>{cv.label}</option>)}
       </select></label>

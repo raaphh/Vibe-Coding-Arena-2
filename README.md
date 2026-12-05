@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, puis un poste cible pour voir les compétences couvertes et manquantes. La démo utilise un profil et des offres fictifs. Aucune clé API n’est nécessaire.
+Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, puis un poste cible pour voir les compétences couvertes et manquantes. La démo utilise un profil et des offres fictifs. Le coach sourcé nécessite une clé Vercel AI Gateway.
 
 ## Où travailler
 
@@ -24,7 +24,7 @@ Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, 
 
 **API disponible.** `GET /api/market` liste les offres. `POST /api/matching` accepte par exemple `{"offerId":"frontend","skills":["React","TypeScript"]}` et renvoie les compétences présentes, les écarts et le pourcentage de couverture.
 
-**Coach Vercel AI Gateway.** Utiliser une équipe AI Gateway en Free Tier, avec recharge automatique désactivée et sans achat de crédits. Créer une clé AI Gateway et ajouter `AI_GATEWAY_API_KEY` à `.env.local` pour le développement ou aux variables serveur du projet Vercel pour le déploiement. Redémarrer ou redéployer après configuration. Dans `/coach`, le bouton de génération envoie le poste et les compétences au modèle `nvidia/nemotron-3.5-lightning-free`. Un exercice de démonstration reste accessible si la génération est indisponible. [Tarification Vercel](https://vercel.com/docs/ai-gateway/pricing)
+**Coach Vercel AI Gateway.** Utiliser une équipe AI Gateway en Free Tier, avec recharge automatique désactivée et sans achat de crédits. Créer une clé AI Gateway et ajouter `AI_GATEWAY_API_KEY` à `.env.local` pour le développement ou aux variables serveur du projet Vercel pour le déploiement. Redémarrer ou redéployer après configuration. Dans `/coach`, le bouton de génération envoie le poste et les compétences au modèle `nvidia/nemotron-3.5-lightning-free`. Le coach signale les erreurs de configuration ou de quota. [Tarification Vercel](https://vercel.com/docs/ai-gateway/pricing)
 
 **Autres intégrations.** L’extraction de compétences utilise OpenAI. GitHub utilise le jeton OAuth de l’utilisateur. Appliquer la migration SQL avant de sauvegarder les profils dans Supabase.
 
@@ -32,7 +32,7 @@ Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, 
 
 ## Coach prédictif
 
-Sur `/coach`, choisir un des trois CV fictifs, renseigner l’objectif et cliquer sur **Évaluer mon objectif**. Le lien vers le tableau de bord conserve le scénario. La projection fonctionne sans clé. Le bouton IA demande à Vercel une interprétation et un exercice pour le premier écart.
+Sur `/coach`, choisir un des trois CV fictifs, renseigner l’objectif et cliquer sur **Évaluer mon objectif**. Le lien vers le tableau de bord conserve le scénario. Le navigateur conserve le rapport pendant six heures dans la session pour retrouver le même résultat au tableau de bord.
 
 Le module d’import peut appeler `POST /api/coach/projection` avec le CV déjà extrait et le formulaire. Exemple de corps JSON :
 
@@ -49,6 +49,8 @@ Le module d’import peut appeler `POST /api/coach/projection` avec le CV déjà
 }
 ```
 
-Le catalogue de démonstration couvre les cibles `data` et `frontend`. La projection considère chaque compétence déclarée comme couverte et planifie les écarts par importance, à raison de 12 h/mois. Le pourcentage de chaque formation correspond au poids des écarts qu’elle traite divisé par le poids total manquant. Les formations peuvent se recouper. Les signaux comparent deux trimestres fictifs et une variation entre −2 % et +2 % est classée stable. Un couple secteur/lieu inconnu renvoie `market: null`.
+Pour `data` et `frontend`, le serveur lit la fiche métier ESCO et recherche des formations francophones dans Microsoft Learn. L’IA compare les compétences essentielles avec le CV, classe les priorités, estime qualitativement la faisabilité et relie les formations aux écarts. La couverture d’une formation est la part des compétences manquantes auxquelles le modèle la rattache. Les identifiants sont vérifiés avant affichage ; les titres et les liens viennent des sources.
 
-Les poids, durées, séries de marché et affiliations sont des données de démonstration dans `src/data/demo/coach-catalog.json`. Exécuter `node --test tests/predictive-coach.test.mjs` pour rejouer les scénarios de CV.
+Pour le numérique en Belgique et en France, Eurostat fournit les postes vacants et occupés au niveau national (NACE J). Les variations comparent le dernier trimestre disponible au même trimestre de l’année précédente. Les volumes locaux d’annonces restent indisponibles. L’absence de source métier ou de réponse IA valide empêche la production du rapport ; les autres sources peuvent être partiellement indisponibles.
+
+Les tests du contrat et des références utilisent des CV et des réponses contrôlés : `node --test tests/predictive-coach.test.mjs`.
