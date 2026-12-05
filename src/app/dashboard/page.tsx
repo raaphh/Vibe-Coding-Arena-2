@@ -55,7 +55,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#f5f7fb] text-[#202c43]">
       <div className="flex min-h-screen">
         <aside className="hidden w-[296px] shrink-0 flex-col bg-[#1e3264] px-4 py-7 text-white lg:flex">
-          <Link href="/dashboard" className="mb-12 flex items-center gap-3 px-3 text-[25px] font-bold tracking-tight">
+          <Link href="/dashboard" className="mb-12 flex items-center gap-3 px-3 text-[25px] font-bold tracking-tight" >
             <span className="grid size-10 place-items-center rounded-xl border-2 border-white/80 text-[#f4b17c]">◆</span>
             SkillTrack
           </Link>
@@ -65,6 +65,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
               <Link
                 key={label}
                 href={href}
+                style={active ? { color: "#263e78" } : undefined}
                 className={`flex min-h-12 items-center gap-4 rounded-xl px-4 text-[15px] transition ${active ? "bg-white font-semibold text-[#263e78]" : "text-[#d1d9ec] hover:bg-white/10 hover:text-white"}`}
               >
                 <Icon size={19} aria-hidden="true" />

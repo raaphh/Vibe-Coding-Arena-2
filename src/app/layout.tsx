@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import "@fontsource-variable/dm-sans";
 import "./globals.css";
-import SiteShell from "../components/site-shell";
 
 export const metadata: Metadata = {
   title: { default: "SkillTrack", template: "%s · SkillTrack" },
   description: "Reliez vos compétences à leurs preuves et aux attentes du marché.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="fr">
-      <body><SiteShell>{children}</SiteShell></body>
+      <body>{children}</body>
     </html>
   );
 }
