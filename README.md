@@ -24,7 +24,7 @@ Ouvrir [localhost:3000](http://localhost:3000), choisir **Explorer le profil**, 
 
 **API disponible.** `GET /api/market` liste les offres. `POST /api/matching` accepte par exemple `{"offerId":"frontend","skills":["React","TypeScript"]}` et renvoie les compétences présentes, les écarts et le pourcentage de couverture.
 
-**Coach Groq.** Ajouter `GROQ_API_KEY` à `.env.local` puis ouvrir `/coach` et cliquer sur **Générer un exercice avec le coach IA**. Pour Vercel, ajouter la même variable côté serveur dans les environnements visés puis redéployer. Chaque clic envoie le poste, la compétence à travailler et les compétences couvertes à Groq. Le modèle utilisé est `openai/gpt-oss-20b`. [Créer une clé Groq](https://console.groq.com/keys)
+**Coach Vercel AI Gateway.** Utiliser une équipe AI Gateway en Free Tier, avec recharge automatique désactivée et sans achat de crédits. Créer une clé AI Gateway et ajouter `AI_GATEWAY_API_KEY` à `.env.local` pour le développement ou aux variables serveur du projet Vercel pour le déploiement. Redémarrer ou redéployer après configuration. Dans `/coach`, le bouton de génération envoie le poste et les compétences au modèle `nvidia/nemotron-3.5-lightning-free`. Un exercice de démonstration reste accessible si la génération est indisponible. [Tarification Vercel](https://vercel.com/docs/ai-gateway/pricing)
 
 **Autres intégrations.** L’extraction de compétences utilise OpenAI. GitHub utilise le jeton OAuth de l’utilisateur. Appliquer la migration SQL avant de sauvegarder les profils dans Supabase.
 

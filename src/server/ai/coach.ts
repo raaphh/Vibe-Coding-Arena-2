@@ -1,8 +1,7 @@
 import "server-only";
 import OpenAI from "openai";
-import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
-import { recommendExercise } from "@/features/ai/coach";
+import { exerciseSchema, recommendExercise } from "@/features/ai/coach";
 import { compareSkills } from "@/features/matching/compare";
 
 export async function coachForOffer(
@@ -11,9 +10,9 @@ export async function coachForOffer(
 ) {
   const match = compareSkills(skills, offer.requiredSkills);
   return recommendExercise(offer.title, match, async (context) => {
-    const groq = new OpenAI({
-      apiKey: z.string().trim().min(1).parse(process.env.GROQ_API_KEY),
-      baseURL: "https://api.groq.com/openai/v1",
+    const gateway = new OpenAI({
+      apiKey: z.string().trim().min(1).parse(process.env.AI_GATEWAY_API_KEY),
+      baseURL: "https://ai-gateway.vercel.sh/v1",
       maxRetries: 0,
       timeout: 25_000,
     });
@@ -23,21 +22,19 @@ export async function coachForOffer(
         "Propose en français un seul exercice pratique centré sur la compétence skill.",
         "Tiens compte des compétences déjà présentes dans matched.",
         "Indique le livrable à produire et un critère observable permettant à la personne de le vérifier.",
+        'Réponds uniquement en JSON brut au format {"exercise":"…","successCriterion":"…"}.',
       ].join(" ");
-    const response = await groq.chat.completions.parse({
-      model: "openai/gpt-oss-20b",
+    const response = await gateway.chat.completions.create({
+      model: "nvidia/nemotron-3.5-lightning-free",
       messages: [
         { role: "system", content: instructions },
         { role: "user", content: JSON.stringify(context) },
       ],
-      response_format: zodResponseFormat(
-        z.object({ exercise: z.string(), successCriterion: z.string() }), "exercice_coach",
-      ),
     });
-    const exercise = response.choices[0]?.message.parsed;
-    if (!exercise) {
+    const choice = response.choices[0];
+    if (choice?.finish_reason !== "stop" || !choice.message.content) {
       throw new Error("Le coach n’a pas pu générer un exercice complet.");
     }
-    return exercise;
+    return exerciseSchema.parse(JSON.parse(choice.message.content));
   });
 }
