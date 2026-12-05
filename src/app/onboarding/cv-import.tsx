@@ -7,6 +7,7 @@ import {
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
 import LinkedInCvImport from "./linkedin-cv-import";
+import MarketFit from "./market-fit";
 
 type Account =
   | { status: "loading" | "demo" | "signed-out" | "failed" }
@@ -438,6 +439,9 @@ export default function CvImport({
             </button>
           </div>
         </div>
+      )}
+      {(account.status === "signed-in" || account.status === "demo") && (draft ?? cv)?.text.trim() && (
+        <MarketFit text={(draft ?? cv)?.text ?? ""} disabled={pending} />
       )}
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground not-empty:mt-3" role="status">{notice}</p>

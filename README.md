@@ -56,6 +56,19 @@ GITHUB_REDIRECT_URI=http://127.0.0.1:3000/api/github/callback
 
 Redémarrez SkillTrack et ouvrez [la page Profil sur 127.0.0.1](http://127.0.0.1:3000/onboarding). Après autorisation, cochez les dépôts publics à ajouter puis choisissez **Enregistrer la sélection**. Chaque dépôt retenu apparaît avec son nom et son lien. La sélection est conservée pendant la session de l’onglet. Sur un site déployé, configurez l’URL de rappel HTTPS de ce site dans GitHub et dans les variables du serveur.
 
+### Positionner le CV sur le marché (diagramme de Kiviat)
+
+Après l’extraction, choisissez **Comparer mon CV au marché** dans le bloc [CV de la page Profil](http://127.0.0.1:3000/onboarding#cv). SkillTrack repère dans le texte les compétences clés de 9 métiers du numérique (codes ROME 4.0), puis classe les plus proches selon le marché de l’emploi en France : offres diffusées sur 12 mois, offres par demandeur d’emploi inscrit et difficulté de recrutement. Le diagramme de Kiviat compare le CV aux compétences attendues pour le métier retenu. Les autres métiers du podium s’affichent d’un clic. Le score multiplie l’adéquation par un coefficient de marché compris entre 0,6 et 1 : un métier très demandé mais éloigné du CV ne passe pas devant un métier proche.
+
+Les chiffres viennent de l’[API Marché du travail de France Travail](https://francetravail.io/produits-partages/catalogue/marche-travail). Créez une application sur francetravail.io, abonnez-la à cette API (portées `api_stats-offres-demandes-emploiv1` et `offresetdemandesemploi`), puis renseignez ses identifiants dans `.env.local` et redémarrez SkillTrack.
+
+```dotenv
+FRANCE_TRAVAIL_CLIENT_ID=
+FRANCE_TRAVAIL_CLIENT_SECRET=
+```
+
+Sans identifiants, ou si l’API ne répond pas, l’analyse utilise un relevé daté des chiffres publiés par Data Emploi, signalé sous le tableau. Seuls des codes ROME sont envoyés à France Travail, jamais le texte du CV. Les règles d’adéquation et la lecture des réponses de l’API sont testées par `node --test src/features/market/market.test.mjs`.
+
 ## Où travailler
 
 | Module | Emplacement |

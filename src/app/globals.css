@@ -21,6 +21,9 @@
   --color-popover: #ffffff;
   --color-popover-foreground: #182d27;
   --color-destructive: #ad3636;
+  /* Diagramme de Kiviat : paire validée (contraste et daltonisme) sur la carte blanche. */
+  --color-chart-cv: #1a7f5a;
+  --color-chart-target: #6a4ce2;
   --radius-lg: 0.875rem;
 }
 
