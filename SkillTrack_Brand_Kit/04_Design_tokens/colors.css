@@ -1,0 +1,20 @@
+:root {
+  --marine: #1A2B5F;
+  --bleu-profond: #27418D;
+  --bleu: #3B60B5;
+  --orange: #E39766;
+  --terracotta: #CD7945;
+  --orange-clair: #F4B17C;
+  --orange-fond: #FDF2EA;
+  --orange-texte: #A0562D;
+  --vert: #34735A;
+  --vert-barre: #61A588;
+  --vert-fond: #EBF7F1;
+  --encre: #18233D;
+  --texte-secondaire: #5A6784;
+  --fond: #F5F7FA;
+  --surface: #FFFFFF;
+  --bordure: #E3E8F0;
+}
+
+/* Police : Inter (Google Fonts) */
