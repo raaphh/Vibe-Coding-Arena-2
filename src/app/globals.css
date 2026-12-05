@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: "DM Sans Variable", sans-serif;
+  --color-background: #f7f8f3;
+  --color-foreground: #182d27;
+  --color-card: #ffffff;
+  --color-card-foreground: #182d27;
+  --color-primary: #235c49;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e4efdf;
+  --color-secondary-foreground: #294c37;
+  --color-muted: #edf0e9;
+  --color-muted-foreground: #52635b;
+  --color-accent: #d7eda8;
+  --color-accent-foreground: #203623;
+  --color-border: #d6dfd4;
+  --color-input: #c4cfc4;
+  --color-ring: #376c50;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #182d27;
+  --color-destructive: #ad3636;
+  --radius-lg: 0.875rem;
+}
+
+@layer base {
+  body { @apply min-h-screen bg-background font-sans text-foreground antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-ring; }
+}
+
+@layer components {
+  .panel { @apply rounded-2xl border border-border bg-card p-6 sm:p-8; }
+  .page-heading { @apply mb-7 text-4xl font-semibold tracking-tight sm:text-5xl; }
+  .action { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110; }
+}

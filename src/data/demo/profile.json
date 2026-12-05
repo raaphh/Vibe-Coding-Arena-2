@@ -1,0 +1,7 @@
+{
+  "skills": [
+    { "name": "React", "source": "GitHub", "evidence": "Catalogue de composants", "level": "Intermédiaire" },
+    { "name": "TypeScript", "source": "CV", "evidence": "Stage en développement web", "level": "Intermédiaire" },
+    { "name": "SQL", "source": "GitHub", "evidence": "Exploration de données ouvertes", "level": "Débutant" }
+  ]
+}

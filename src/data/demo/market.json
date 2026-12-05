@@ -1,0 +1,16 @@
+[
+  {
+    "id": "frontend",
+    "title": "Développeur front-end",
+    "company": "Studio Lierre",
+    "requiredSkills": ["React", "TypeScript", "Accessibilité"],
+    "practice": "Réaliser un audit clavier de son portfolio et corriger les problèmes relevés."
+  },
+  {
+    "id": "data",
+    "title": "Analyste de données",
+    "company": "Atelier Signal",
+    "requiredSkills": ["SQL", "Python", "Statistiques"],
+    "practice": "Explorer un jeu de données public en Python et commenter la distribution des résultats."
+  }
+]
