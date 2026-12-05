@@ -131,14 +131,15 @@ export default function CvImport() {
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eaf0fc] text-sm font-bold text-[#34589e]">CV</span>
         <div>
           <h2 id="cv-import-heading" className="text-xl font-semibold text-[#26344f]">Importer mon CV</h2>
-          <p className="mt-1 text-sm leading-6 text-[#778195]">Aucun compte et aucun envoi à l’API : le fichier est lu directement dans votre navigateur.</p>
         </div>
       </div>
 
       {!draft && (
         <>
           <div className="mt-5 rounded-xl border border-[#dbe3f0] bg-[#f7f9fd] p-4 text-sm leading-6 text-[#4e5e7b]">
-            Formats acceptés : PDF avec texte sélectionnable et DOCX · {MAX_CV_SIZE_MB} Mo maximum. Les PDF scannés et les anciens fichiers DOC nécessitent une conversion préalable.
+            Formats acceptés : PDF avec texte sélectionnable et DOCX · {MAX_CV_SIZE_MB} Mo maximum.
+            <br />
+            Les PDF scannés et les anciens fichiers DOC nécessitent une conversion préalable.
           </div>
           <form className="mt-5 grid gap-3" onSubmit={importCv} aria-busy={pending}>
             <label htmlFor="cv-file" className="text-sm font-semibold text-[#26344f]">Fichier du CV</label>
