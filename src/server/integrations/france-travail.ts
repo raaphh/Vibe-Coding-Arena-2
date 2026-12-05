@@ -6,6 +6,8 @@ import {
 import type { MarketFigures } from "@/features/market/jobs";
 
 // API « Marché du travail » de France Travail : https://francetravail.io/produits-partages/catalogue/marche-travail
+// Facultative : elle exige une application France Travail. Sans identifiants, l'analyse s'appuie sur
+// le relevé Data Emploi intégré (MARKET_SNAPSHOT), qui ne demande aucune connexion.
 const tokenUrl = "https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire";
 const indicatorUrl = "https://api.francetravail.io/partenaire/stats-offres-demandes-emploi/v1/indicateur";
 const scope = "api_stats-offres-demandes-emploiv1 offresetdemandesemploi";
@@ -128,6 +130,7 @@ export async function fetchMarketFigures(romeCode: string, settings: FranceTrava
     demandeurs12Mois: jobseekersValue.value,
     tension: difficultyValue.value,
     periodeOffres: offersValue.period,
+    periodeOffresPrecedente: offersValue.previousPeriod,
     periodeTension: difficultyValue.period,
   };
   if (figures.offres12Mois === null && figures.demandeurs12Mois === null && figures.tension === null) {

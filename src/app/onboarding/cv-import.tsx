@@ -7,7 +7,7 @@ import {
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
 import LinkedInCvImport from "./linkedin-cv-import";
-import MarketFit from "./market-fit";
+import { updateProfile } from "./profile-store";
 
 type Account =
   | { status: "loading" | "demo" | "signed-out" | "failed" }
@@ -80,6 +80,13 @@ export default function CvImport({
     void loadAccount();
     return () => controller.abort();
   }, [attempt]);
+
+  // Le texte affiché (CV importé ou profil LinkedIn) alimente l’analyse du profil, plus bas sur la page.
+  const profileText = account.status === "signed-in" || account.status === "demo" ? (draft ?? cv)?.text ?? "" : "";
+  const profileOrigin = draft?.source === "linkedin" ? "linkedin" : "cv";
+  useEffect(() => {
+    updateProfile({ text: profileText, origin: profileOrigin, busy: pending });
+  }, [profileText, profileOrigin, pending]);
 
   function showDraft(value: ReviewDraft | null) {
     setDraft(value);
@@ -439,9 +446,6 @@ export default function CvImport({
             </button>
           </div>
         </div>
-      )}
-      {(account.status === "signed-in" || account.status === "demo") && (draft ?? cv)?.text.trim() && (
-        <MarketFit text={(draft ?? cv)?.text ?? ""} disabled={pending} />
       )}
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground not-empty:mt-3" role="status">{notice}</p>

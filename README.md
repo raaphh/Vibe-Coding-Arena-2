@@ -54,20 +54,29 @@ GITHUB_CLIENT_SECRET=
 GITHUB_REDIRECT_URI=http://127.0.0.1:3000/api/github/callback
 ```
 
-Redémarrez SkillTrack et ouvrez [la page Profil sur 127.0.0.1](http://127.0.0.1:3000/onboarding). Après autorisation, cochez les dépôts publics à ajouter puis choisissez **Enregistrer la sélection**. Chaque dépôt retenu apparaît avec son nom et son lien. La sélection est conservée pendant la session de l’onglet. Sur un site déployé, configurez l’URL de rappel HTTPS de ce site dans GitHub et dans les variables du serveur.
+Redémarrez SkillTrack et ouvrez [la page Profil sur 127.0.0.1](http://127.0.0.1:3000/onboarding). Après autorisation, cochez les dépôts publics à ajouter puis choisissez **Enregistrer la sélection**. Chaque dépôt retenu apparaît avec son nom, son lien, son langage principal et ses sujets. Ces indices servent de preuves dans l’analyse du profil. La sélection est conservée pendant la session de l’onglet. Sur un site déployé, configurez l’URL de rappel HTTPS de ce site dans GitHub et dans les variables du serveur.
 
-### Positionner le CV sur le marché (diagramme de Kiviat)
+### Analyser le profil : compétences, métiers et marché
 
-Après l’extraction, choisissez **Comparer mon CV au marché** dans le bloc [CV de la page Profil](http://127.0.0.1:3000/onboarding#cv). SkillTrack repère dans le texte les compétences clés de 9 métiers du numérique (codes ROME 4.0), puis classe les plus proches selon le marché de l’emploi en France : offres diffusées sur 12 mois, offres par demandeur d’emploi inscrit et difficulté de recrutement. Le diagramme de Kiviat compare le CV aux compétences attendues pour le métier retenu. Les autres métiers du podium s’affichent d’un clic. Le score multiplie l’adéquation par un coefficient de marché compris entre 0,6 et 1 : un métier très demandé mais éloigné du CV ne passe pas devant un métier proche.
+Après l’import du CV ou du profil LinkedIn, et le choix éventuel de dépôts GitHub, choisissez **Analyser mon profil** dans le bloc [Analyse du profil](http://127.0.0.1:3000/onboarding#analyse). L’analyse présente, dans l’ordre :
 
-Les chiffres viennent de l’[API Marché du travail de France Travail](https://francetravail.io/produits-partages/catalogue/marche-travail). Créez une application sur francetravail.io, abonnez-la à cette API (portées `api_stats-offres-demandes-emploiv1` et `offresetdemandesemploi`), puis renseignez ses identifiants dans `.env.local` et redémarrez SkillTrack.
+1. **Les compétences normalisées.** SkillTrack repère les compétences clés de 9 métiers du numérique dans le texte et dans les dépôts retenus, puis les rattache au référentiel européen [ESCO](https://esco.ec.europa.eu/fr). Chaque compétence indique sa source (CV, LinkedIn ou GitHub) et son concept ESCO, ou la mention « hors référentiel ESCO ».
+2. **Les preuves GitHub.** Un dépôt public prouve les compétences tirées de son langage principal, de ses sujets et de sa description. Chaque preuve renvoie au dépôt.
+3. **Les métiers cibles et les écarts.** Le diagramme de Kiviat compare le profil aux attendus du métier choisi (codes ROME 4.0). Les trois écarts principaux s’affichent avec des pistes de compétences à acquérir.
+4. **Les offres en France, classées par compatibilité.** Chaque métier indique les offres diffusées sur 12 mois, leur évolution sur un an, les offres par demandeur d’emploi et la difficulté de recrutement. Le lien **Voir les offres** ouvre les offres en cours sur francetravail.fr, en France entière ou dans le département choisi.
+
+La compatibilité multiplie l’adéquation par un coefficient de marché compris entre 0,6 et 1. Un métier très demandé mais éloigné du profil ne passe donc pas devant un métier proche.
+
+Aucune connexion n’est nécessaire. Les chiffres de marché viennent d’un relevé de [Data Emploi](https://dataemploi.francetravail.fr) (France Travail) daté du 5 décembre 2026. Chaque métier du tableau renvoie à sa page source. La tendance compare les offres diffusées sur 12 mois au 2e trimestre 2026 et au 2e trimestre 2025. Les liens vers les offres utilisent la recherche publique de francetravail.fr. L’API Offres d’emploi, qui exige une application authentifiée, n’est pas utilisée. Les correspondances ESCO sont intégrées au code, sans appel externe pendant l’analyse. La base JOCAS de la DARES n’a pas d’API publique et n’est pas branchée.
+
+Pour obtenir les derniers chiffres en direct, l’[API Marché du travail de France Travail](https://francetravail.io/produits-partages/catalogue/marche-travail) peut être activée. Elle demande une application francetravail.io abonnée à cette API, avec les portées `api_stats-offres-demandes-emploiv1` et `offresetdemandesemploi`. Renseignez ses identifiants dans `.env.local`, puis redémarrez SkillTrack. Sans identifiants, ou si l’API ne répond pas, le relevé intégré est utilisé.
 
 ```dotenv
 FRANCE_TRAVAIL_CLIENT_ID=
 FRANCE_TRAVAIL_CLIENT_SECRET=
 ```
 
-Sans identifiants, ou si l’API ne répond pas, l’analyse utilise un relevé daté des chiffres publiés par Data Emploi, signalé sous le tableau. Seuls des codes ROME sont envoyés à France Travail, jamais le texte du CV. Les règles d’adéquation et la lecture des réponses de l’API sont testées par `node --test src/features/market/market.test.mjs`.
+Le texte du profil reste sur le serveur SkillTrack : seuls des codes ROME sont envoyés à France Travail. Les règles de repérage, la normalisation ESCO et la lecture des réponses de l’API sont testées par `node --test src/features/market/market.test.mjs`.
 
 ## Où travailler
 

@@ -34,16 +34,17 @@ function sameQuarterLastYear(period: string | undefined) {
 }
 
 /** OFF_1 : offres diffusées sur les 12 derniers mois (toutes origines), et un an plus tôt. */
-export function pickOffers(rows: IndicatorRow[]): PickedValue & { previous: number | null } {
+export function pickOffers(rows: IndicatorRow[]): PickedValue & { previous: number | null; previousPeriod: string | null } {
   const matching = latestFirst(rows.filter((row) => row.codeNomenclature === "TOFF-CUMUL12MOIS"
     || (nomenclature(row).includes("12 derniers mois") && nomenclature(row).includes("toutes"))));
   const [latest] = matching;
-  const previousPeriod = sameQuarterLastYear(latest?.codePeriode);
-  const previous = previousPeriod ? matching.find((row) => row.codePeriode === previousPeriod) : undefined;
+  const previousCode = sameQuarterLastYear(latest?.codePeriode);
+  const previous = previousCode ? matching.find((row) => row.codePeriode === previousCode) : undefined;
   return {
     value: latest?.valeurPrincipaleNombre ?? null,
     previous: previous?.valeurPrincipaleNombre ?? null,
     period: periodOf(latest),
+    previousPeriod: previous?.valeurPrincipaleNombre === undefined ? null : periodOf(previous),
   };
 }
 

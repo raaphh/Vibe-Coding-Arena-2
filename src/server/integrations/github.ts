@@ -64,5 +64,13 @@ export async function listPublicGitHubRepositories(client: Octokit) {
   });
   return repositories
     .filter((repository) => !repository.private && (!repository.visibility || repository.visibility === "public"))
-    .map(({ id, full_name, html_url }) => ({ id, name: full_name, url: html_url }));
+    .map(({ id, full_name, html_url, language, topics, description }) => ({
+      id,
+      name: full_name,
+      url: html_url,
+      // Indices des compétences mises en pratique, rapprochés du profil lors de l’analyse.
+      language: language ?? null,
+      topics: topics ?? [],
+      description: description ?? null,
+    }));
 }
