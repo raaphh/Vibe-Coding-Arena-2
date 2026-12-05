@@ -1,0 +1,9 @@
+SkillTrack - Kit de marque v2 (base sur la maquette Figma)
+
+01_Logo : SVG (texte converti en tracés) et PNG transparents
+02_Bannieres : LinkedIn 1584x396, GitHub 1280x640 (SVG + PNG)
+03_Charte_graphique : charte en PDF
+04_Design_tokens : colors.css et tokens.json
+
+Police : Inter (Google Fonts, licence OFL).
+Les couleurs ont ete mesurees sur les captures d ecran ; la police et le logo sont reconstitues et a remplacer par les originaux si disponibles.
