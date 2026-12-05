@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["pdfjs-dist"],
+  serverExternalPackages: ["pdfjs-dist", "word-extractor", "yauzl"],
   outputFileTracingIncludes: {
     "/api/cv": [
       "./node_modules/pdfjs-dist/cmaps/**/*",

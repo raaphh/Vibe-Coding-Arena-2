@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CV_ACCOUNT_HEADER, CV_TOO_LARGE, MAX_CV_BYTES, MAX_CV_SIZE_MB, type ImportedCv } from "@/features/cv/import";
+import {
+  CV_ACCOUNT_HEADER, CV_INVALID_FILE, CV_MIME_TYPES, CV_NO_FILE, CV_TOO_LARGE, MAX_CV_BYTES, MAX_CV_SIZE_MB,
+  type CvExtraction, type CvRetrieval, type ImportedCv,
+} from "@/features/cv/import";
+import { redactCvText } from "@/features/cv/redact";
 
 type Account =
   | { status: "loading" | "demo" | "signed-out" | "failed" }
@@ -12,6 +16,10 @@ const importError = "Le CV n’a pas pu être importé. Réessayez.";
 export default function CvImport({ confirmation }: { confirmation?: string }) {
   const [account, setAccount] = useState<Account>({ status: "loading" });
   const [cv, setCv] = useState<ImportedCv | null>(null);
+  const [draft, setDraft] = useState<CvExtraction | null>(null);
+  const [hasLegacyCv, setHasLegacyCv] = useState(false);
+  const [terms, setTerms] = useState("");
+  const [reviewed, setReviewed] = useState(false);
   const [action, setAction] = useState<"sign-in" | "sign-up">("sign-in");
   const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -49,9 +57,11 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
           return;
         }
         if (!stored.ok) throw new Error();
-        const { cv: saved }: { cv: ImportedCv | null } = await stored.json();
+        const { cv: saved, draft: previous }: CvRetrieval = await stored.json();
         if (controller.signal.aborted) return;
         setCv(saved);
+        setHasLegacyCv(Boolean(previous));
+        setDraft(previous);
         setAccount({ status: "signed-in", id, email });
       } catch {
         if (!controller.signal.aborted) setAccount({ status: "failed" });
@@ -61,8 +71,16 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     return () => controller.abort();
   }, [attempt]);
 
+  function showDraft(value: CvExtraction | null) {
+    setDraft(value);
+    setTerms("");
+    setReviewed(false);
+  }
+
   function reloadAccount() {
     setCv(null);
+    setHasLegacyCv(false);
+    showDraft(null);
     setAccount({ status: "loading" });
     setAttempt((previous) => previous + 1);
   }
@@ -109,12 +127,31 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
       const response = await fetch("/api/account", { method: "DELETE" });
       if (!response.ok) throw new Error();
       setCv(null);
+      setHasLegacyCv(false);
+      showDraft(null);
       setAccount({ status: "signed-out" });
     } catch {
       setError("La déconnexion a échoué. Réessayez.");
     } finally {
       setPending(false);
     }
+  }
+
+  function checkCvAccount(response: Response) {
+    if (response.status === 409) {
+      setNotice("Le compte actif a changé. Vérifiez le profil affiché.");
+      reloadAccount();
+      return false;
+    }
+    if (response.status === 401) {
+      setCv(null);
+      setHasLegacyCv(false);
+      showDraft(null);
+      setAccount({ status: "signed-out" });
+      setError("Votre session a expiré. Reconnectez-vous pour accéder à votre CV.");
+      return false;
+    }
+    return true;
   }
 
   async function importCv(event: FormEvent<HTMLFormElement>) {
@@ -126,11 +163,16 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     setNotice("");
 
     if (!(file instanceof File) || !file.name) {
-      setError("Choisissez un CV au format PDF.");
+      setError(CV_NO_FILE);
       return;
     }
-    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
-      setError("Le fichier choisi doit être au format PDF.");
+    const format = file.name.split(".").pop()?.toLowerCase();
+    if (format !== "pdf" && format !== "doc" && format !== "docx") {
+      setError(CV_INVALID_FILE);
+      return;
+    }
+    if (file.size === 0) {
+      setError(CV_NO_FILE);
       return;
     }
     if (file.size > MAX_CV_BYTES) {
@@ -143,33 +185,74 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
       const response = await fetch("/api/cv", {
         method: "POST",
         headers: {
-          "Content-Type": "application/pdf",
-          "X-CV-Filename": encodeURIComponent(file.name),
+          "Content-Type": CV_MIME_TYPES[format],
           ...(account.status === "signed-in" && { [CV_ACCOUNT_HEADER]: account.id }),
         },
         body: file,
       });
-      if (response.status === 409) {
-        setNotice("Le compte actif a changé. Sélectionnez de nouveau votre CV.");
-        reloadAccount();
-        return;
-      }
-      if (response.status === 401) {
-        setCv(null);
-        setAccount({ status: "signed-out" });
-        setError("Votre session a expiré. Reconnectez-vous puis importez votre CV.");
-        return;
-      }
-      const result: ImportedCv | { error: string } | null = await response.json().catch(() => null);
+      if (!checkCvAccount(response)) return;
+      const result: CvExtraction | { error: string } | null = await response.json().catch(() => null);
       if (!response.ok || !result || "error" in result) {
-        setError(result && "error" in result ? result.error : importError);
+        setError(result && "error" in result ? result.error
+          : response.status === 413 ? "L’hébergement a refusé la taille de ce fichier." : importError);
         return;
       }
-      setCv(result);
-      if (result.importedAt) setNotice("CV enregistré dans votre compte.");
+      showDraft(result);
+      setNotice("Texte extrait. Vérifiez les données personnelles avant de le conserver.");
       form.reset();
     } catch {
       setError(importError);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function maskTerms() {
+    if (!draft) return;
+    const values = terms.split("\n").map((term) => term.trim()).filter(Boolean);
+    setError("");
+    if (values.length > 20 || values.some((term) => term.length < 2 || term.length > 100)) {
+      setError("Saisissez jusqu’à 20 mentions, de 2 à 100 caractères chacune.");
+      return;
+    }
+    const text = redactCvText(draft.text, { terms: values });
+    setDraft({ ...draft, text });
+    setTerms("");
+    setReviewed(false);
+    setNotice(text === draft.text ? "Aucune occurrence supplémentaire trouvée." : "Les mentions trouvées ont été masquées.");
+  }
+
+  async function saveReviewedCv(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || account.status !== "signed-in" || !reviewed || pending || terms.trim() || !draft.text.trim()) return;
+    setError("");
+    setNotice("");
+    const text = redactCvText(draft.text);
+    if (text !== draft.text) {
+      setDraft({ ...draft, text });
+      setReviewed(false);
+      setNotice("Des mentions supplémentaires ont été masquées. Vérifiez à nouveau l’aperçu.");
+      return;
+    }
+    setPending(true);
+    try {
+      const response = await fetch("/api/cv", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", [CV_ACCOUNT_HEADER]: account.id },
+        body: JSON.stringify({ ...draft, reviewed: true }),
+      });
+      if (!checkCvAccount(response)) return;
+      const result: ImportedCv | { error: string } | null = await response.json().catch(() => null);
+      if (!response.ok || !result || "error" in result) {
+        setError(result && "error" in result ? result.error : "Le texte n’a pas pu être enregistré.");
+        return;
+      }
+      setCv(result);
+      showDraft(null);
+      setHasLegacyCv(false);
+      setNotice("Texte relu enregistré dans votre compte.");
+    } catch {
+      setError("Le texte n’a pas pu être enregistré. Réessayez.");
     } finally {
       setPending(false);
     }
@@ -179,29 +262,18 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     if (pending) return;
     setError("");
     setNotice("");
-    if (account.status !== "signed-in") {
-      setCv(null);
-      return;
-    }
+    if (account.status !== "signed-in") return;
     setPending(true);
     try {
       const response = await fetch("/api/cv", {
         method: "DELETE",
         headers: { [CV_ACCOUNT_HEADER]: account.id },
       });
-      if (response.status === 409) {
-        setNotice("Le compte actif a changé. Vérifiez le CV affiché avant de le supprimer.");
-        reloadAccount();
-        return;
-      }
-      if (response.status === 401) {
-        setCv(null);
-        setAccount({ status: "signed-out" });
-        setError("Votre session a expiré. Reconnectez-vous pour supprimer votre CV.");
-        return;
-      }
+      if (!checkCvAccount(response)) return;
       if (!response.ok) throw new Error();
       setCv(null);
+      showDraft(null);
+      setHasLegacyCv(false);
       setNotice("CV supprimé de votre compte.");
     } catch {
       setError("Le CV n’a pas pu être supprimé. Réessayez.");
@@ -210,10 +282,9 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     }
   }
 
-  async function copyText() {
-    if (!cv) return;
+  async function copyText(text: string) {
     try {
-      await navigator.clipboard.writeText(cv.text);
+      await navigator.clipboard.writeText(text);
       setNotice("Texte copié.");
     } catch {
       setNotice("Sélectionnez le texte pour le copier.");
@@ -265,44 +336,126 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
         </div>
       )}
       {account.status === "demo" && (
-        <p className="mt-2 text-sm text-muted-foreground">Mode démo. Le texte peut être extrait et copié sur cette page.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Mode démo. Vous pouvez extraire, masquer et copier le texte sur cette page.</p>
       )}
 
       {(account.status === "signed-in" || account.status === "demo") && (
         <>
           <p id="cv-format" className="mt-3 text-sm text-muted-foreground">
-            PDF avec du texte sélectionnable, jusqu’à {MAX_CV_SIZE_MB} Mo.{cv?.importedAt && " Un nouvel import remplace votre CV actuel."}
+            PDF, DOC ou DOCX, jusqu’à {MAX_CV_SIZE_MB} Mo. Relisez le texte masqué avant de l’enregistrer.
           </p>
           <form className="mt-4 grid gap-3" onSubmit={importCv} aria-busy={pending}>
-            <label htmlFor="cv-file" className="text-sm font-semibold">CV au format PDF</label>
-            <input id="cv-file" name="cv" type="file" required disabled={pending} accept=".pdf,application/pdf"
+            <label htmlFor="cv-file" className="text-sm font-semibold">Fichier du CV</label>
+            <input id="cv-file" name="cv" type="file" disabled={pending}
+              accept={`.pdf,.doc,.docx,${Object.values(CV_MIME_TYPES).join(",")}`}
               aria-describedby="cv-format"
               className="w-full min-w-0 rounded-lg border border-input p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:font-semibold file:text-secondary-foreground" />
             <button type="submit" className="action justify-self-start disabled:opacity-60" disabled={pending}>
-              {account.status === "signed-in" ? "Enregistrer mon CV" : "Extraire le texte"}
+              Extraire et masquer le texte
             </button>
           </form>
         </>
       )}
 
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-      {cv && (account.status === "signed-in" || account.status === "demo") && (
-        <div className="mt-5 grid gap-2 border-t border-border pt-5">
-          <p className="wrap-anywhere text-sm text-muted-foreground">
-            {cv.fileName} · {cv.pageCount} {cv.pageCount === 1 ? "page lue" : "pages lues"}
-          </p>
-          <label htmlFor="cv-text" className="text-sm font-semibold">Texte extrait du CV</label>
-          <textarea id="cv-text" value={cv.text} readOnly rows={8} className="w-full rounded-lg border border-input bg-card p-3 text-sm" />
+      {draft && (account.status === "signed-in" || account.status === "demo") && (
+        <form className="mt-5 grid gap-3 border-t border-border pt-5" onSubmit={saveReviewedCv}>
+          <div>
+            <h3 className="font-semibold">Prévisualiser le texte masqué</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Vérifiez les noms, prénoms, coordonnées et mentions de genre ou de religion. Retirez les éléments restants dans l’aperçu.
+            </p>
+            {hasLegacyCv && (
+              <p className="mt-2 text-sm">Un CV antérieur est enregistré. Confirmez le texte relu pour le remplacer ou supprimez-le.</p>
+            )}
+          </div>
+          <label htmlFor="cv-review-text" className="text-sm font-semibold">Texte extrait du CV</label>
+          <textarea
+            id="cv-review-text"
+            value={draft.text}
+            disabled={pending}
+            rows={9}
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full rounded-lg border border-input bg-card p-3 text-sm"
+            onChange={(event) => {
+              setDraft({ ...draft, text: event.currentTarget.value });
+              setReviewed(false);
+            }}
+          />
+          <label htmlFor="cv-mask-terms" className="text-sm font-semibold">Mentions supplémentaires à masquer</label>
+          <textarea
+            id="cv-mask-terms"
+            value={terms}
+            disabled={pending}
+            rows={2}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="cv-mask-help"
+            className="w-full rounded-lg border border-input bg-card p-3 text-sm"
+            onChange={(event) => {
+              setTerms(event.currentTarget.value);
+              setReviewed(false);
+            }}
+          />
+          <p id="cv-mask-help" className="text-sm text-muted-foreground">Une mention par ligne, par exemple un nom composé ou une variante.</p>
+          <button type="button" className="justify-self-start text-sm font-semibold text-primary underline disabled:opacity-60"
+            disabled={pending || !terms.trim()} onClick={maskTerms}>Masquer ces mentions</button>
+          {account.status === "signed-in" && (
+            <>
+              {(cv || hasLegacyCv) && <p className="text-sm text-muted-foreground">L’enregistrement remplace le CV actuel.</p>}
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={reviewed}
+                  disabled={pending || Boolean(terms.trim()) || !draft.text.trim()}
+                  onChange={(event) => setReviewed(event.currentTarget.checked)} />
+                <span>J’ai relu le texte et retiré les données personnelles restantes.</span>
+              </label>
+              <button type="submit" className="action justify-self-start disabled:opacity-60"
+                disabled={pending || !reviewed || Boolean(terms.trim()) || !draft.text.trim()}>Enregistrer le texte relu</button>
+            </>
+          )}
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={copyText}>
+            {account.status === "demo" && (
+              <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => copyText(draft.text)}>
+                Copier le texte
+              </button>
+            )}
+            {hasLegacyCv ? (
+              <button type="button" className="text-sm font-semibold text-destructive hover:underline disabled:opacity-60" disabled={pending} onClick={removeCv}>
+                Supprimer le CV du compte
+              </button>
+            ) : (
+              <button type="button" className="text-sm font-semibold underline disabled:opacity-60" disabled={pending} onClick={() => {
+                showDraft(null);
+                setError("");
+                setNotice("");
+              }}>Fermer l’aperçu</button>
+            )}
+          </div>
+        </form>
+      )}
+      {!draft && cv && account.status === "signed-in" && (
+        <div className="mt-5 grid gap-2 border-t border-border pt-5">
+          {cv.pageCount !== null && (
+            <p className="text-sm text-muted-foreground">{cv.pageCount} {cv.pageCount === 1 ? "page lue" : "pages lues"}</p>
+          )}
+          <label htmlFor="cv-text" className="text-sm font-semibold">Texte enregistré</label>
+          <textarea id="cv-text" value={cv.text} readOnly rows={8} spellCheck={false} className="w-full rounded-lg border border-input bg-card p-3 text-sm" />
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => copyText(cv.text)}>
               Copier le texte
             </button>
+            <button type="button" className="text-sm font-semibold underline" disabled={pending} onClick={() => {
+              showDraft({ text: cv.text, pageCount: cv.pageCount });
+              setError("");
+              setNotice("");
+            }}>Revoir le texte</button>
             <button type="button" className="text-sm text-destructive hover:underline disabled:opacity-60" disabled={pending} onClick={removeCv}>
-              {account.status === "signed-in" ? "Supprimer le CV du compte" : "Retirer le CV"}
+              Supprimer le CV du compte
             </button>
           </div>
         </div>
       )}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground not-empty:mt-3" role="status">{notice}</p>
     </section>
   );

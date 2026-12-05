@@ -15,7 +15,11 @@ Ouvrir [127.0.0.1:3000](http://127.0.0.1:3000), choisir **Explorer le profil**, 
 
 ## Importer un CV et des preuves GitHub
 
-Dans **Profil**, connectez-vous et importez un PDF contenant du texte. Le texte extrait de toutes les pages, le nom du fichier et le nombre de pages sont enregistrés dans le compte. Le dernier CV importé est disponible après reconnexion et peut être copié, remplacé ou supprimé. L’import accepte des fichiers de 4 Mio et de 25 pages au maximum. Pour un CV scanné, utilisez une version PDF dont le texte peut être sélectionné.
+Dans **Profil**, choisissez un CV PDF, DOC ou DOCX de 10 Mo maximum, puis **Extraire et masquer le texte**. SkillTrack masque les données détectées, dont le nom, le prénom, les coordonnées et les mentions explicites de genre ou de religion. Vérifiez l’aperçu modifiable et ajoutez les variantes ou autres mentions à retirer. Les PDF sont limités à 25 pages. Pour un CV scanné, utilisez une version dont le texte peut être sélectionné.
+
+Une fois connecté, choisissez **Enregistrer le texte relu** pour conserver le texte masqué dans votre compte. Le texte peut être retrouvé après reconnexion, corrigé, remplacé ou supprimé. Les CV enregistrés avant l’ajout du masquage s’ouvrent dans un aperçu à relire avant leur remplacement. Le document source est traité en mémoire et son nom d’origine reste dans le navigateur.
+
+Sur Vercel, la limite habituelle d’une requête est de 4,5 Mo. Pour accepter jusqu’à 10 Mo sur cet hébergement, configurez l’option bêta `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` avec Fluid Compute et le réglage de mémoire Performance de 4 Go. [Documentation Vercel](https://vercel.com/changelog/vercel-functions-now-support-request-bodies-up-to-20mib)
 
 ### Activer les comptes et la mémoire du CV
 
@@ -24,7 +28,13 @@ Dans **Profil**, connectez-vous et importez un PDF contenant du texte. Le texte 
 3. Dans Supabase Auth, activez la connexion par e-mail et mot de passe. Pour la confirmation par e-mail, définissez la **Site URL** sur l’origine de SkillTrack et ajoutez l’URL complète `http://127.0.0.1:3000/api/account/confirm` à la liste des redirections autorisées en local. Ouvrez le lien reçu dans le navigateur utilisé pour créer le compte.
 4. Redémarrez SkillTrack. Dans **Profil**, créez un compte ou connectez-vous pour enregistrer un CV.
 
-Sans configuration Supabase, le mode démo permet d’extraire et de copier le texte sur la page.
+Sans configuration Supabase, le mode démo permet d’extraire, de masquer et de copier le texte sur la page.
+
+### Protection des données et usage prévu
+
+Le masquage suit des règles de texte et s’exécute dans SkillTrack, sans transmettre le CV à un fournisseur d’IA. Certaines mentions peuvent rester dans l’aperçu, d’où la relecture. Le texte sauvegardé reste une donnée personnelle car il est lié au compte. Le traitement du PDF, même temporaire, doit avoir une base juridique. La mise en service doit aussi prévoir l’information des personnes, une durée de conservation et l’exercice de leurs droits. Si des convictions religieuses sont traitées, vérifiez les conditions de l’article 9 du RGPD. [RGPD, articles 5, 6, 9 et 25](https://eur-lex.europa.eu/eli/reg/2016/679/fra) · [Anonymisation des données personnelles, CNIL](https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles)
+
+SkillTrack est destiné à aider une personne à préparer son propre profil. Avant tout usage d’IA par un employeur pour analyser, filtrer ou classer des candidatures, réévaluez la qualification du système et les obligations applicables à cet usage. [AI Act, article 6 et annexe III, point 4 a)](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/fra)
 
 ### Ajouter des dépôts GitHub
 

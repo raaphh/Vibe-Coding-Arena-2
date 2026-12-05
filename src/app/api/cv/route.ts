@@ -1,22 +1,38 @@
-import { CV_ACCOUNT_HEADER, CV_TOO_LARGE, MAX_CV_BYTES, type ImportedCv } from "@/features/cv/import";
+import { z } from "zod";
+import {
+  CV_ACCOUNT_HEADER, CV_INVALID_FILE, CV_MIME_TYPES, CV_NO_FILE, CV_TOO_LARGE, MAX_CV_BYTES,
+  type CvRetrieval, type ImportedCv,
+} from "@/features/cv/import";
+import { redactCvText } from "@/features/cv/redact";
 import { CvImportError, extractCvText } from "@/server/cv/extract";
+import { extractWordCvText } from "@/server/cv/word";
 import { createAccountClient, isAccountMutationAllowed } from "@/server/integrations/supabase";
 
 export const runtime = "nodejs";
 
-const headers = { "Cache-Control": "no-store" };
-const cvFields = "file_name,text,page_count,imported_at";
+const headers = { "Cache-Control": "private, no-store" };
+const cvFields = "text,page_count,imported_at,reviewed_at";
+const cvFileName = "CV";
+const formats = ["pdf", "doc", "docx"] as const;
+const maxTextLength = 200_000;
+// JSON can encode one UTF-16 code unit as six ASCII bytes, plus the fixed fields.
+const maxReviewBytes = 6 * maxTextLength + 512;
+const reviewSchema = z.strictObject({
+  text: z.string().max(maxTextLength).transform((text) => text.replaceAll("\0", "").trim()).pipe(z.string().min(1)),
+  pageCount: z.number().int().min(1).max(25).nullable(),
+  reviewed: z.literal(true),
+});
 
 type CvRow = {
-  file_name: string;
   text: string;
-  page_count: number;
+  page_count: number | null;
   imported_at: string;
+  reviewed_at: string | null;
 };
 
 function toImportedCv(row: CvRow): ImportedCv {
   return {
-    fileName: row.file_name,
+    fileName: cvFileName,
     text: row.text,
     pageCount: row.page_count,
     importedAt: row.imported_at,
@@ -48,30 +64,16 @@ async function getAccount(request: Request) {
   return { supabase, userId: user.id };
 }
 
-function readFileName(request: Request) {
-  const invalidFileName = new CvImportError("Le nom du fichier PDF est invalide.", 400);
-  let name;
-  try {
-    name = decodeURIComponent(request.headers.get("x-cv-filename") ?? "CV.pdf");
-  } catch {
-    throw invalidFileName;
-  }
-  if (!name.trim() || name.length > 255 || /[/\\\p{Cc}]/u.test(name)) {
-    throw invalidFileName;
-  }
-  return name;
-}
-
 function accountStorageUnavailable() {
   return new CvImportError("Le stockage du CV est indisponible.", 503);
 }
 
-async function readPdfBody(request: Request) {
-  if (Number(request.headers.get("content-length")) > MAX_CV_BYTES) {
-    throw new CvImportError(CV_TOO_LARGE, 413);
+async function readBody(request: Request, limit: number, tooLargeMessage: string) {
+  if (Number(request.headers.get("content-length")) > limit) {
+    throw new CvImportError(tooLargeMessage, 413);
   }
   if (!request.body) {
-    throw new CvImportError("Choisissez un CV au format PDF.", 400);
+    throw new CvImportError("Le contenu du CV est manquant.", 400);
   }
 
   const reader = request.body.getReader();
@@ -82,9 +84,9 @@ async function readPdfBody(request: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > MAX_CV_BYTES) {
+      if (length > limit) {
         await reader.cancel().catch(() => {});
-        throw new CvImportError(CV_TOO_LARGE, 413);
+        throw new CvImportError(tooLargeMessage, 413);
       }
       chunks.push(value);
     }
@@ -113,7 +115,13 @@ export async function GET(request: Request) {
       .maybeSingle();
     if (error) throw accountStorageUnavailable();
 
-    return Response.json({ cv: data ? toImportedCv(data) : null }, { headers });
+    const result: CvRetrieval = { cv: null, draft: null };
+    if (data?.reviewed_at) {
+      result.cv = toImportedCv(data);
+    } else if (data) {
+      result.draft = { text: redactCvText(data.text, { inferName: true }), pageCount: data.page_count };
+    }
+    return Response.json(result, { headers });
   } catch (error) {
     return respondError(error);
   }
@@ -125,25 +133,65 @@ export async function POST(request: Request) {
       throw new CvImportError("Cette requête provient d’un autre site.", 403);
     }
 
-    const account = await getAccount(request);
-    const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
-    if (contentType !== "application/pdf") {
-      throw new CvImportError("Choisissez un CV au format PDF.", 415);
+    await getAccount(request);
+    if (!request.body || request.headers.get("content-length") === "0") {
+      throw new CvImportError(CV_NO_FILE, 400);
     }
 
-    const fileName = readFileName(request);
-    const data = await readPdfBody(request);
-    const extracted = await extractCvText(data);
-    if (!account) {
-      return Response.json({ ...extracted, fileName, importedAt: null } satisfies ImportedCv, { headers });
+    const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+    const format = formats.find((candidate) => CV_MIME_TYPES[candidate] === contentType);
+    if (!format) throw new CvImportError(CV_INVALID_FILE, 415);
+
+    const data = await readBody(request, MAX_CV_BYTES, CV_TOO_LARGE);
+    if (!data.length) throw new CvImportError(CV_NO_FILE, 400);
+    const { text, pageCount } = format === "pdf" ? await extractCvText(data) : await extractWordCvText(data, format);
+    return Response.json({ text: redactCvText(text, { inferName: true }), pageCount }, { headers });
+  } catch (error) {
+    return respondError(error);
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    if (!isAccountMutationAllowed(request)) {
+      throw new CvImportError("Cette requête provient d’un autre site.", 403);
     }
+    const account = await getAccount(request);
+    if (!account) throw accountStorageUnavailable();
+
+    const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+    if (contentType !== "application/json") {
+      throw new CvImportError("Le CV relu doit être envoyé au format JSON.", 415);
+    }
+    const tooMuchText = "Le texte du CV est trop long.";
+    const body = await readBody(request, maxReviewBytes, tooMuchText);
+    let value: unknown;
+    try {
+      value = JSON.parse(new TextDecoder().decode(body));
+    } catch {
+      throw new CvImportError("Le contenu du CV relu est invalide.", 400);
+    }
+    const review = reviewSchema.safeParse(value);
+    if (!review.success) {
+      throw new CvImportError("Relisez et confirmez le texte du CV avant de l’enregistrer.", 422);
+    }
+
+    const text = redactCvText(review.data.text).trim();
+    if (!text) {
+      throw new CvImportError("Le CV doit contenir du texte après masquage.", 422);
+    }
+    if (text.length > maxTextLength) {
+      throw new CvImportError(tooMuchText, 422);
+    }
+    const reviewedAt = new Date().toISOString();
 
     const { data: storedCv, error } = await account.supabase.from("profile_cvs").upsert({
       user_id: account.userId,
-      file_name: fileName,
-      text: extracted.text,
-      page_count: extracted.pageCount,
-      imported_at: new Date().toISOString(),
+      file_name: cvFileName,
+      text,
+      page_count: review.data.pageCount,
+      imported_at: reviewedAt,
+      reviewed_at: reviewedAt,
     }, { onConflict: "user_id" }).select(cvFields).single();
     if (error) throw accountStorageUnavailable();
 
