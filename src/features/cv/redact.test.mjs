@@ -72,3 +72,59 @@ test("matches literal user terms with word boundaries and preserves surrounding 
   assert.equal(redactCvText(input, options), result);
   assert.equal(redactCvText(result, options), result);
 });
+
+test("masks explicit ages and dates of birth in French and English", () => {
+  const source = [
+    "Prénom : Zoé Âge : 29 ans Expérience : 7 ans",
+    "33 ans | Développeuse",
+    "Âgé(e) de 40 ans, je développe des applications.",
+    "J’ai 35 ans et je travaille dans l’édition.",
+    "I am 28 years old and a software engineer.",
+    "32-year-old consultant",
+    "Date de naissance : 03/04/1996",
+    "DOB: Sept. 11, 1986",
+    "Né(e) le 3 mars 1990",
+    "Je suis née en mai 1990.",
+    "Born in 1990",
+    "Architecte, née le 1985-06-07.",
+    "Year of birth: 1998",
+    "Naissance\n 07/1994",
+    "Âge :\n 42",
+  ].join("\n");
+
+  const result = redactCvText(source);
+  assert.equal(result, [
+    "Prénom : [nom masqué] Âge : [âge masqué] Expérience : 7 ans",
+    "[âge masqué] | Développeuse",
+    "Âgé(e) de [âge masqué], je développe des applications.",
+    "J’ai [âge masqué] et je travaille dans l’édition.",
+    "I am [âge masqué] and a software engineer.",
+    "[âge masqué] consultant",
+    "Date de naissance : [naissance masquée]",
+    "DOB: [naissance masquée]",
+    "Né(e) le [naissance masquée]",
+    "Je suis née en [naissance masquée].",
+    "Born in [naissance masquée]",
+    "Architecte, née le [naissance masquée].",
+    "Year of birth: [naissance masquée]",
+    "Naissance\n [naissance masquée]",
+    "Âge :\n [âge masqué]",
+  ].join("\n"));
+  assert.equal(redactCvText(result), result);
+});
+
+test("preserves experience spans, work and study dates, and technical numerals", () => {
+  const source = [
+    "J’ai 29 ans d’expérience en développement.",
+    "J’ai 5 ans dans le métier.",
+    "Expérience totale :",
+    "25 ans",
+    "2020–2024 : ingénierie logicielle",
+    "Formation : diplôme obtenu le 03/04/1996",
+    "Projet né en 1990, maintenu par une équipe de 29 personnes.",
+    "Expertise : Java 21, HTTP/2 et PostgreSQL 16.",
+    "Cache age: 30 days.",
+    "A 3-year project serving 29 million users.",
+  ].join("\n");
+  assert.equal(redactCvText(source), source);
+});

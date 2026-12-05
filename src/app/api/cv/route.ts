@@ -185,14 +185,21 @@ export async function PUT(request: Request) {
     }
     const reviewedAt = new Date().toISOString();
 
-    const { data: storedCv, error } = await account.supabase.from("profile_cvs").upsert({
+    const record = {
       user_id: account.userId,
       file_name: cvFileName,
       text,
       page_count: review.data.pageCount,
       imported_at: reviewedAt,
       reviewed_at: reviewedAt,
-    }, { onConflict: "user_id" }).select(cvFields).single();
+    };
+    const onlyIfAbsent = request.headers.get("if-none-match") === "*";
+    const profileCvs = account.supabase.from("profile_cvs");
+    const write = onlyIfAbsent ? profileCvs.insert(record) : profileCvs.upsert(record, { onConflict: "user_id" });
+    const { data: storedCv, error } = await write.select(cvFields).single();
+    if (onlyIfAbsent && error?.code === "23505") {
+      throw new CvImportError("Un CV est déjà enregistré sur ce compte. Rechargez votre profil.", 412);
+    }
     if (error) throw accountStorageUnavailable();
 
     return Response.json(toImportedCv(storedCv), { headers });

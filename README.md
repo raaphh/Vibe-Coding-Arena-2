@@ -15,7 +15,7 @@ Ouvrir [127.0.0.1:3000](http://127.0.0.1:3000), choisir **Explorer le profil**, 
 
 ## Importer un CV et des preuves GitHub
 
-Dans **Profil**, choisissez un CV PDF, DOC ou DOCX de 10 Mo maximum, puis **Extraire et masquer le texte**. SkillTrack masque les données détectées, dont le nom, le prénom, les coordonnées et les mentions explicites de genre ou de religion. Vérifiez l’aperçu modifiable et ajoutez les variantes ou autres mentions à retirer. Les PDF sont limités à 25 pages. Pour un CV scanné, utilisez une version dont le texte peut être sélectionné.
+Dans **Profil**, choisissez un CV PDF, DOC ou DOCX de 10 Mo maximum, puis **Extraire et masquer le texte**. SkillTrack masque les données détectées, dont le nom, le prénom, les coordonnées, l’âge, la date de naissance et les mentions explicites de genre ou de religion. Relisez l’aperçu modifiable. Les PDF sont limités à 25 pages. Pour un CV scanné, utilisez une version dont le texte peut être sélectionné.
 
 Une fois connecté, choisissez **Enregistrer le texte relu** pour conserver le texte masqué dans votre compte. Le texte peut être retrouvé après reconnexion, corrigé, remplacé ou supprimé. Les CV enregistrés avant l’ajout du masquage s’ouvrent dans un aperçu à relire avant leur remplacement. Le document source est traité en mémoire et son nom d’origine reste dans le navigateur.
 
@@ -28,7 +28,15 @@ Sur Vercel, la limite habituelle d’une requête est de 4,5 Mo. Pour accepter j
 3. Dans Supabase Auth, activez la connexion par e-mail et mot de passe. Pour la confirmation par e-mail, définissez la **Site URL** sur l’origine de SkillTrack et ajoutez l’URL complète `http://127.0.0.1:3000/api/account/confirm` à la liste des redirections autorisées en local. Ouvrez le lien reçu dans le navigateur utilisé pour créer le compte.
 4. Redémarrez SkillTrack. Dans **Profil**, créez un compte ou connectez-vous pour enregistrer un CV.
 
-Sans configuration Supabase, le mode démo permet d’extraire, de masquer et de copier le texte sur la page.
+Sans configuration Supabase, le mode démo permet d’extraire et de masquer le texte sur la page.
+
+### Importer depuis LinkedIn sans CV
+
+Un utilisateur connecté à SkillTrack qui n’a pas encore de CV peut choisir **Expériences**, **Formations** et **Compétences**, puis autoriser LinkedIn. Ces rubriques peuvent inclure des éléments masqués sur son profil public. Au retour, il coche les éléments à reprendre, relit le texte masqué et confirme sa sauvegarde. Il peut ensuite supprimer ce texte depuis son compte.
+
+LinkedIn doit approuver l’application pour le produit **Member Data Portability API (3rd Party)** et la permission `r_dma_portability_3rd_party`. L’accès dépend de l’éligibilité du compte LinkedIn. Enregistrez une URL de rappel HTTPS se terminant par `/api/linkedin/callback` dans le portail LinkedIn, puis configurez les variables serveur `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` et `LINKEDIN_REDIRECT_URI`. [Portabilité LinkedIn pour les applications tierces](https://learn.microsoft.com/en-us/linkedin/dma/member-data-portability/member-data-portability-3rd-party/) · [Autorisation OAuth LinkedIn](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow)
+
+Si l’API est indisponible sur l’installation, l’utilisateur peut importer un PDF de son propre profil LinkedIn lorsque l’option d’export lui est proposée. [Aide LinkedIn sur l’export PDF](https://www.linkedin.com/help/linkedin/answer/a541960/)
 
 ### Protection des données et usage prévu
 

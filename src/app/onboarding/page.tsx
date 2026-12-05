@@ -1,17 +1,22 @@
 import { demoOffers, demoSkills } from "@/server/demo";
+import { getLinkedInSettings } from "@/server/integrations/linkedin";
 import CvImport from "./cv-import";
 import GitHubImport from "./github-import";
 
 export const metadata = { title: "Profil" };
 
 export default async function Onboarding({ searchParams }: PageProps<"/onboarding">) {
-  const { account, github } = await searchParams;
+  const { account, github, linkedin } = await searchParams;
 
   return (
     <>
       <h1 className="page-heading">Préparer mon profil</h1>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <CvImport confirmation={typeof account === "string" ? account : undefined} />
+        <CvImport
+          confirmation={typeof account === "string" ? account : undefined}
+          linkedinEnabled={Boolean(getLinkedInSettings())}
+          linkedinStatus={typeof linkedin === "string" ? linkedin : undefined}
+        />
         <GitHubImport authorization={typeof github === "string" ? github : undefined} />
       </div>
       <section className="panel mt-5 max-w-2xl">

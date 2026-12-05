@@ -9,6 +9,8 @@ const masks = {
   phone: "[téléphone masqué]",
   gender: "[genre masqué]",
   religion: "[religion masquée]",
+  age: "[âge masqué]",
+  birth: "[naissance masquée]",
   term: "[information masquée]",
 };
 
@@ -17,7 +19,9 @@ const emailLabels = String.raw`(?:adresse\s+)?(?:e[ -]?mail|courriel)|(?:e[ -]?m
 const phoneLabels = String.raw`(?:num[ée]ro\s+(?:de\s+)?)?(?:t[ée]l(?:[ée]phone)?\.?(?:\s+(?:portable|mobile))?|portable|mobile)|(?:phone|mobile|cell)(?:\s+(?:phone\s+)?(?:number|no\.?))?`;
 const genderLabels = String.raw`(?:identit[ée]\s+de\s+)?genre(?:\s+d[ée]clar[ée])?|sexe|pronoms?|gender(?:\s+identity)?|sex|pronouns?`;
 const religionLabels = String.raw`religion|confession(?:\s+religieuse)?|(?:convictions?|croyances?)\s+religieuses?|foi|faith|religious\s+(?:beliefs?|affiliation|denomination)|denomination`;
-const profileLabels = String.raw`comp[ée]tences?|skills|exp[ée]riences?|formation|education|projets?|projects?|technologies|certifications?|langues?|languages?|profil|profile`;
+const ageLabel = String.raw`(?:[âa]ge(?:[ \t]+actuel)?|current[ \t]+age)`;
+const birthLabel = String.raw`(?:(?:(?:date|ann[ée]e)[ \t]+de[ \t]+)?naissance|(?:date|year)[ \t]+of[ \t]+birth|birth[ \t]*(?:date|year)|d\.?o\.?b\.?)`;
+const profileLabels = String.raw`comp[ée]tences?|skills|exp[ée]riences?|formation|education|projets?|projects?|technologies|certifications?|langues?|languages?|profil|profile|${ageLabel}|${birthLabel}`;
 const fieldLabels = [
   ["name", nameLabels],
   ["email", emailLabels],
@@ -36,6 +40,38 @@ const emailPattern = /(?<![\p{L}\p{N}._%+'-])[\p{L}\p{N}][\p{L}\p{M}\p{N}._%+'-]
 const frenchPhone = /(?<![\p{L}\p{N}])(?:\(?0[1-9]\)?|(?:\+|00)[ \t.\p{Pd}]*33(?:[ \t.\p{Pd}]*\([ \t]*0[ \t]*\))?[ \t.\p{Pd}]*[1-9])(?:[ \t.\p{Pd}]*\d{2}){4}(?!\d)/gu;
 const internationalPhone = /(?<![\p{L}\p{N}])(?:\+|00)(?:[ \t.\p{Pd}()]{0,4}\d){8,15}\)?(?!\d)/gu;
 const groupedPhone = /(?<![\p{L}\p{N}])(?:07(?:[ \t.\p{Pd}]*\d){9}|(?:\([2-9]\d{2}\)|[2-9]\d{2}[ \t.\p{Pd}]+)[ \t.\p{Pd}]*[2-9]\d{2}[ \t.\p{Pd}]+\d{4})(?!\d)/gu;
+
+const ageNumber = String.raw`(?:120|1[01]\d|[1-9]\d?)`;
+const ageUnit = String.raw`(?:ans|ann[ée]es|years?(?:[ \t]+old)?|yrs?)`;
+const fieldValueSeparator = String.raw`(?:[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?|[ \t]*\r?\n[ \t]*|[ \t]+)`;
+const labeledAge = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])((?:${ageLabel}${fieldValueSeparator}(?:de[ \t]+)?|[âa]g[ée](?:e|\(e\))?[ \t]+de[ \t]+|aged[ \t]+))${ageNumber}(?:[ \t]*${ageUnit})?(?![\p{L}\p{N}]|[ \t]+(?:jours?|heures?|mois|days?|hours?|months?)\b)`,
+  "giu",
+);
+const explicitAge = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])${ageNumber}(?:[ \t]+years?[ \t]+old|[\p{Pd}]year[\p{Pd}]old)(?![\p{L}\p{N}])`,
+  "giu",
+);
+const frenchPersonalAge = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(j['’]ai[ \t]+)${ageNumber}[ \t]+ans(?![\p{L}\p{N}]|[ \t]*(?:d['’]|de[ \t]|en[ \t]|dans[ \t]|chez[ \t]|sur[ \t]))`,
+  "giu",
+);
+const isolatedAge = new RegExp(
+  String.raw`((?:^|[|;•·(])[ \t]*)(?:120|1[01]\d|1[4-9]|[2-9]\d)[ \t]*${ageUnit}(?=[ \t]*(?:[.!]?[ \t]*$|[|;•·)]))`,
+  "gimu",
+);
+const durationLabel = /(?:exp[ée]rience(?:s| professionnelle| totale)?|experience|anciennet[ée]|dur[ée]e|tenure|duration)[ \t]*:?[ \t]*$/iu;
+
+const year = String.raw`(?:18|19|20)\d{2}`;
+const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
+const month = String.raw`(?:0?[1-9]|1[0-2])`;
+const monthName = String.raw`(?:janv(?:ier)?|jan(?:uary)?|f[ée]vr(?:ier)?|feb(?:ruary)?|mars|mar(?:ch)?|avr(?:il)?|apr(?:il)?|mai|may|juin|jun(?:e)?|juil(?:let)?|jul(?:y)?|ao[uû]t|aug(?:ust)?|sept(?:embre|ember)?|sep|oct(?:obre|ober)?|nov(?:embre|ember)?|d[ée]c(?:embre)?|dec(?:ember)?)\.?`;
+const dateSeparator = String.raw`[/.\p{Pd}]`;
+const birthDate = String.raw`(?:${year}${dateSeparator}${month}(?:${dateSeparator}${day})?|(?:${day}${dateSeparator}${month}|${month}${dateSeparator}${day})${dateSeparator}(?:${year}|\d{2})|${month}${dateSeparator}${year}|(?:${day}(?:er|st|nd|rd|th)?[ \t]+)?${monthName}[ \t]+(?:${day}(?:st|nd|rd|th)?(?:,[ \t]*|[ \t]+))?${year}|${year})`;
+const birthDisclosure = new RegExp(
+  String.raw`((?:(?<![\p{L}\p{N}])${birthLabel}${fieldValueSeparator}|(?:(?:^|[|;•·(,])[ \t]*|(?<![\p{L}\p{N}])(?:je[ \t]+suis|i[ \t]+was)[ \t]+)(?:n[ée](?:e|\(e\))?[ \t]+(?:le|en)[ \t]+|born[ \t]+(?:(?:on|in)[ \t]+)?)))${birthDate}(?![\p{L}\p{N}])`,
+  "gimu",
+);
 
 const pronouns = /(?<![\p{L}\p{N}])(?:he[ \t]*\/[ \t]*him(?:[ \t]*\/[ \t]*his)?|she[ \t]*\/[ \t]*her(?:[ \t]*\/[ \t]*hers)?|they[ \t]*\/[ \t]*them(?:[ \t]*\/[ \t]*theirs)?|il[ \t]*\/[ \t]*(?:lui|iel)|elle[ \t]*\/[ \t]*(?:elle|iel)|iel[ \t]*\/[ \t]*(?:ellui|iels?|elle|lui)|ze[ \t]*\/[ \t]*hir)(?![\p{L}\p{N}])/giu;
 const genderTerms = String.raw`(?:femme|homme)(?:[ \t]+(?:trans(?:genre)?|cis(?:genre)?|non[ \t\p{Pd}]*binaire|intersexe?))?|(?:transgender|cisgender|non[ \t\p{Pd}]*binary)[ \t]+(?:woman|man|person)|trans(?:genre|gender)|cis(?:genre|gender)|non[ \t\p{Pd}]*binaire|non[ \t\p{Pd}]*binary|gender[ \t\p{Pd}]*(?:fluid|queer)|agenre|agender|bigenre|bigender|intersexe?|woman|man`;
@@ -123,7 +159,7 @@ function maskTerms(text: string, terms: Iterable<string>, mask: string) {
   );
 
   // Keep the original spelling and formatting of every unmatched character.
-  return text.split(/(\[(?:nom|courriel|téléphone|genre|religion|information) masqué(?:e)?\])/u)
+  return text.split(/(\[(?:nom|courriel|téléphone|genre|religion|âge|naissance|information) masqué(?:e)?\])/u)
     .map((part, segment) => {
       if (segment % 2 !== 0 || !part) return part;
       let folded = "";
@@ -157,6 +193,14 @@ function maskDisclosures(text: string, context: string, values: string, mask: st
   return text.replace(contextual, "$1" + mask).replace(standalone, mask);
 }
 
+function maskIsolatedAges(text: string) {
+  const lines = text.split(/(\r\n|\n|\r)/u);
+  return lines.map((line, index) => {
+    if (index % 2 !== 0 || durationLabel.test(lines[index - 2] ?? "")) return line;
+    return line.replace(isolatedAge, "$1" + masks.age);
+  }).join("");
+}
+
 export function redactCvText(text: string, options: RedactionOptions = {}): string {
   const names = new Set<string>();
   let masked = maskLabels(text.normalize("NFC"), names);
@@ -170,11 +214,16 @@ export function redactCvText(text: string, options: RedactionOptions = {}): stri
   }
 
   masked = masked
+    .replace(birthDisclosure, "$1" + masks.birth)
+    .replace(labeledAge, "$1" + masks.age)
+    .replace(explicitAge, masks.age)
+    .replace(frenchPersonalAge, "$1" + masks.age)
     .replace(emailPattern, masks.email)
     .replace(frenchPhone, masks.phone)
     .replace(internationalPhone, masks.phone)
     .replace(groupedPhone, masks.phone)
     .replace(pronouns, masks.gender);
+  masked = maskIsolatedAges(masked);
   masked = maskDisclosures(
     masked,
     String.raw`(?:je[ \t]+suis|je[ \t]+m['’]identifie[ \t]+comme|i[ \t]+am|i['’]m|i[ \t]+identify[ \t]+as)[ \t]+(?:(?:un|une|a|an)[ \t]+)?`,

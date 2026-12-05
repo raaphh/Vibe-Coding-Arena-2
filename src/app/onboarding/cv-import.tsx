@@ -6,19 +6,28 @@ import {
   type CvExtraction, type CvRetrieval, type ImportedCv,
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
+import LinkedInCvImport from "./linkedin-cv-import";
 
 type Account =
   | { status: "loading" | "demo" | "signed-out" | "failed" }
   | { status: "signed-in"; id: string; email: string };
 
 const importError = "Le CV n’a pas pu être importé. Réessayez.";
+type ReviewDraft = CvExtraction & { source?: "linkedin" };
 
-export default function CvImport({ confirmation }: { confirmation?: string }) {
+export default function CvImport({
+  confirmation,
+  linkedinEnabled,
+  linkedinStatus,
+}: {
+  confirmation?: string;
+  linkedinEnabled: boolean;
+  linkedinStatus?: string;
+}) {
   const [account, setAccount] = useState<Account>({ status: "loading" });
   const [cv, setCv] = useState<ImportedCv | null>(null);
-  const [draft, setDraft] = useState<CvExtraction | null>(null);
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
   const [hasLegacyCv, setHasLegacyCv] = useState(false);
-  const [terms, setTerms] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [action, setAction] = useState<"sign-in" | "sign-up">("sign-in");
   const [pending, setPending] = useState(false);
@@ -71,9 +80,8 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     return () => controller.abort();
   }, [attempt]);
 
-  function showDraft(value: CvExtraction | null) {
+  function showDraft(value: ReviewDraft | null) {
     setDraft(value);
-    setTerms("");
     setReviewed(false);
   }
 
@@ -198,7 +206,6 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
         return;
       }
       showDraft(result);
-      setNotice("Texte extrait. Vérifiez les données personnelles avant de le conserver.");
       form.reset();
     } catch {
       setError(importError);
@@ -207,41 +214,35 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     }
   }
 
-  function maskTerms() {
-    if (!draft) return;
-    const values = terms.split("\n").map((term) => term.trim()).filter(Boolean);
-    setError("");
-    if (values.length > 20 || values.some((term) => term.length < 2 || term.length > 100)) {
-      setError("Saisissez jusqu’à 20 mentions, de 2 à 100 caractères chacune.");
-      return;
-    }
-    const text = redactCvText(draft.text, { terms: values });
-    setDraft({ ...draft, text });
-    setTerms("");
-    setReviewed(false);
-    setNotice(text === draft.text ? "Aucune occurrence supplémentaire trouvée." : "Les mentions trouvées ont été masquées.");
-  }
-
   async function saveReviewedCv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || account.status !== "signed-in" || !reviewed || pending || terms.trim() || !draft.text.trim()) return;
+    if (!draft || account.status !== "signed-in" || !reviewed || pending || !draft.text.trim()) return;
     setError("");
     setNotice("");
     const text = redactCvText(draft.text);
     if (text !== draft.text) {
       setDraft({ ...draft, text });
       setReviewed(false);
-      setNotice("Des mentions supplémentaires ont été masquées. Vérifiez à nouveau l’aperçu.");
+      setNotice("Le masquage a mis à jour l’aperçu. Relisez le texte avant de l’enregistrer.");
       return;
     }
     setPending(true);
     try {
       const response = await fetch("/api/cv", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", [CV_ACCOUNT_HEADER]: account.id },
-        body: JSON.stringify({ ...draft, reviewed: true }),
+        headers: {
+          "Content-Type": "application/json",
+          [CV_ACCOUNT_HEADER]: account.id,
+          ...(draft.source === "linkedin" && { "If-None-Match": "*" }),
+        },
+        body: JSON.stringify({ text: draft.text, pageCount: draft.pageCount, reviewed: true }),
       });
       if (!checkCvAccount(response)) return;
+      if (response.status === 412) {
+        setNotice("Un CV a été enregistré entre-temps. Il est disponible dans votre profil.");
+        reloadAccount();
+        return;
+      }
       const result: ImportedCv | { error: string } | null = await response.json().catch(() => null);
       if (!response.ok || !result || "error" in result) {
         setError(result && "error" in result ? result.error : "Le texte n’a pas pu être enregistré.");
@@ -282,15 +283,6 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
     }
   }
 
-  async function copyText(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setNotice("Texte copié.");
-    } catch {
-      setNotice("Sélectionnez le texte pour le copier.");
-    }
-  }
-
   return (
     <section id="cv" className="panel min-w-0" aria-labelledby="cv-import-heading">
       <h2 id="cv-import-heading" className="text-xl font-semibold">Importer mon CV</h2>
@@ -304,7 +296,11 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
       )}
       {account.status === "signed-out" && (
         <>
-          <p className="mt-2 text-sm text-muted-foreground">Connectez-vous pour enregistrer le texte de votre CV dans votre compte.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {linkedinStatus === "sign-in"
+              ? "Reconnectez-vous à SkillTrack, puis relancez l’import LinkedIn."
+              : "Connectez-vous pour enregistrer le texte de votre CV dans votre compte."}
+          </p>
           <form className="mt-4 grid gap-3" onSubmit={submitAccount}>
             <label htmlFor="account-email" className="text-sm font-semibold">Adresse e-mail</label>
             <input id="account-email" name="email" type="email" autoComplete="email" required disabled={pending}
@@ -336,13 +332,13 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
         </div>
       )}
       {account.status === "demo" && (
-        <p className="mt-2 text-sm text-muted-foreground">Mode démo. Vous pouvez extraire, masquer et copier le texte sur cette page.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Mode démo. Vous pouvez extraire et masquer le texte sur cette page.</p>
       )}
 
       {(account.status === "signed-in" || account.status === "demo") && (
         <>
           <p id="cv-format" className="mt-3 text-sm text-muted-foreground">
-            PDF, DOC ou DOCX, jusqu’à {MAX_CV_SIZE_MB} Mo. Relisez le texte masqué avant de l’enregistrer.
+            PDF, DOC ou DOCX, jusqu’à {MAX_CV_SIZE_MB} Mo.
           </p>
           <form className="mt-4 grid gap-3" onSubmit={importCv} aria-busy={pending}>
             <label htmlFor="cv-file" className="text-sm font-semibold">Fichier du CV</label>
@@ -357,18 +353,39 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
         </>
       )}
 
+      {account.status === "signed-in" && linkedinEnabled && !cv && !draft && !hasLegacyCv && (
+        <LinkedInCvImport
+          accountId={account.id}
+          returnStatus={linkedinStatus}
+          disabled={pending}
+          onPreview={(text) => {
+            showDraft({ text, pageCount: null, source: "linkedin" });
+            setNotice("");
+            setError("");
+          }}
+        />
+      )}
+      {!cv && !draft && (account.status === "demo" || (account.status === "signed-in" && !linkedinEnabled)) && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Vous n’avez pas de CV ?
+          {" "}
+          <a className="font-semibold text-primary underline" href="https://www.linkedin.com/help/linkedin/answer/a541960/" target="_blank" rel="noreferrer">
+            Exporter votre profil LinkedIn en PDF
+          </a>
+        </p>
+      )}
+
       {draft && (account.status === "signed-in" || account.status === "demo") && (
         <form className="mt-5 grid gap-3 border-t border-border pt-5" onSubmit={saveReviewedCv}>
           <div>
             <h3 className="font-semibold">Prévisualiser le texte masqué</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Vérifiez les noms, prénoms, coordonnées et mentions de genre ou de religion. Retirez les éléments restants dans l’aperçu.
-            </p>
             {hasLegacyCv && (
               <p className="mt-2 text-sm">Un CV antérieur est enregistré. Confirmez le texte relu pour le remplacer ou supprimez-le.</p>
             )}
           </div>
-          <label htmlFor="cv-review-text" className="text-sm font-semibold">Texte extrait du CV</label>
+          <label htmlFor="cv-review-text" className="text-sm font-semibold">
+            {draft.source === "linkedin" ? "Texte sélectionné sur LinkedIn" : "Texte extrait du CV"}
+          </label>
           <textarea
             id="cv-review-text"
             value={draft.text}
@@ -382,55 +399,25 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
               setReviewed(false);
             }}
           />
-          <label htmlFor="cv-mask-terms" className="text-sm font-semibold">Mentions supplémentaires à masquer</label>
-          <textarea
-            id="cv-mask-terms"
-            value={terms}
-            disabled={pending}
-            rows={2}
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby="cv-mask-help"
-            className="w-full rounded-lg border border-input bg-card p-3 text-sm"
-            onChange={(event) => {
-              setTerms(event.currentTarget.value);
-              setReviewed(false);
-            }}
-          />
-          <p id="cv-mask-help" className="text-sm text-muted-foreground">Une mention par ligne, par exemple un nom composé ou une variante.</p>
-          <button type="button" className="justify-self-start text-sm font-semibold text-primary underline disabled:opacity-60"
-            disabled={pending || !terms.trim()} onClick={maskTerms}>Masquer ces mentions</button>
           {account.status === "signed-in" && (
             <>
               {(cv || hasLegacyCv) && <p className="text-sm text-muted-foreground">L’enregistrement remplace le CV actuel.</p>}
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={reviewed}
-                  disabled={pending || Boolean(terms.trim()) || !draft.text.trim()}
+                  disabled={pending || !draft.text.trim()}
                   onChange={(event) => setReviewed(event.currentTarget.checked)} />
-                <span>J’ai relu le texte et retiré les données personnelles restantes.</span>
+                <span>{draft.source === "linkedin"
+                  ? "J’ai relu le texte et j’autorise l’enregistrement de cette sélection dans mon compte."
+                  : "J’ai relu le texte et retiré les données personnelles restantes."}</span>
               </label>
               <button type="submit" className="action justify-self-start disabled:opacity-60"
-                disabled={pending || !reviewed || Boolean(terms.trim()) || !draft.text.trim()}>Enregistrer le texte relu</button>
+                disabled={pending || !reviewed || !draft.text.trim()}>Enregistrer le texte relu</button>
             </>
           )}
-          <div className="flex flex-wrap gap-3">
-            {account.status === "demo" && (
-              <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => copyText(draft.text)}>
-                Copier le texte
-              </button>
-            )}
-            {hasLegacyCv ? (
-              <button type="button" className="text-sm font-semibold text-destructive hover:underline disabled:opacity-60" disabled={pending} onClick={removeCv}>
-                Supprimer le CV du compte
-              </button>
-            ) : (
-              <button type="button" className="text-sm font-semibold underline disabled:opacity-60" disabled={pending} onClick={() => {
-                showDraft(null);
-                setError("");
-                setNotice("");
-              }}>Fermer l’aperçu</button>
-            )}
-          </div>
+          {hasLegacyCv && (
+            <button type="button" className="justify-self-start text-sm font-semibold text-destructive hover:underline disabled:opacity-60"
+              disabled={pending} onClick={removeCv}>Supprimer le CV du compte</button>
+          )}
         </form>
       )}
       {!draft && cv && account.status === "signed-in" && (
@@ -441,9 +428,6 @@ export default function CvImport({ confirmation }: { confirmation?: string }) {
           <label htmlFor="cv-text" className="text-sm font-semibold">Texte enregistré</label>
           <textarea id="cv-text" value={cv.text} readOnly rows={8} spellCheck={false} className="w-full rounded-lg border border-input bg-card p-3 text-sm" />
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => copyText(cv.text)}>
-              Copier le texte
-            </button>
             <button type="button" className="text-sm font-semibold underline" disabled={pending} onClick={() => {
               showDraft({ text: cv.text, pageCount: cv.pageCount });
               setError("");
