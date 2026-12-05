@@ -1,6 +1,6 @@
 import AppSidebar from "@/components/app-sidebar";
 import type { ReactNode } from "react";
-import { Check, FileBadge2, LockKeyhole, Sparkles, Target } from "lucide-react";
+import { Check, FileBadge2, Target } from "lucide-react";
 import CvImport from "./cv-import";
 import MarketFit from "./market-fit";
 
@@ -15,35 +15,31 @@ export default function Onboarding() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1500px] space-y-7 px-5 py-7 sm:px-8 lg:px-12 lg:py-9">
             <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#294783] via-[#315395] to-[#3e64a8] p-6 text-white shadow-[0_14px_35px_rgba(35,62,111,0.16)] sm:p-9">
-              <div className="flex flex-wrap items-start justify-between gap-6">
-                <div className="max-w-3xl">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold tracking-[0.14em] text-[#e2eaff]"><Sparkles size={14} /> VOTRE PASSEPORT PROFESSIONNEL</span>
-                  <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">Préparons votre profil</h1>
-                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[#e0e8fa] sm:text-base">Importez votre CV, relisez le texte masqué, puis découvrez les compétences et métiers qui correspondent à votre parcours. Aucun compte n’est nécessaire.</p>
+              <div className="grid gap-8 lg:grid-cols-[1fr_320px] lg:items-center">
+                <div className="max-w-2xl">
+                  <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Préparons votre profil</h1>
+                  <p className="mt-3 text-sm leading-6 text-[#e0e8fa] sm:text-base">Importez votre CV, relisez le texte masqué, puis découvrez les compétences et métiers qui correspondent à votre parcours. Aucun compte n’est nécessaire.</p>
                 </div>
-                <div className="rounded-2xl border border-white/15 bg-white/10 px-5 py-4 backdrop-blur-sm">
-                  <p className="text-xs font-medium text-[#d5e0f6]">Votre parcours</p><p className="mt-1 text-2xl font-semibold">3 étapes</p>
-                  <div className="mt-3 flex gap-1.5" aria-label="3 étapes"><i className="h-1.5 w-10 rounded-full bg-[#f4b17c]" /><i className="h-1.5 w-10 rounded-full bg-white/30" /><i className="h-1.5 w-10 rounded-full bg-white/30" /></div>
+
+                <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+                  <p className="mb-4 text-[10px] font-bold tracking-[0.12em] text-[#c8d5ef]">PARCOURS EN 2 ÉTAPES</p>
+                  <ol className="space-y-5">
+                    <Step number="01" title="Importez le CV" text="PDF, DOC ou DOCX" active />
+                    <Step number="02" title="Lancez l’analyse" text="Compétences et métiers cibles" last />
+                  </ol>
                 </div>
-              </div>
-              <div className="mt-8 grid gap-3 border-t border-white/15 pt-5 sm:grid-cols-3">
-                <Step number="01" title="Importez le CV" text="PDF, DOC ou DOCX" active />
-                <Step number="02" title="Relisez le texte" text="Masquez vos données personnelles" />
-                <Step number="03" title="Lancez l’analyse" text="Compétences et métiers cibles" />
               </div>
             </section>
 
             <div className="space-y-3">
-              <SectionIntro number="01" icon={<FileBadge2 size={18} />} title="Votre parcours" text="Importez votre CV sans créer de compte. Vous pourrez télécharger le texte masqué." />
+              <SectionIntro number="01" icon={<FileBadge2 size={18} />} title="Votre parcours" text="Importez votre CV." />
               <CvImport />
             </div>
 
             <div className="space-y-3">
-              <SectionIntro number="02" icon={<Target size={18} />} title="Votre analyse de profil" text="L’analyse utilise le texte de CV présent dans cette session et ne nécessite aucune connexion externe." />
+              <SectionIntro number="02" icon={<Target size={18} />} title="Votre analyse de profil" />
               <MarketFit />
             </div>
-
-            <p className="flex items-center gap-2 pb-2 text-xs text-[#8992a1]"><LockKeyhole size={14} /> L’import et l’export fonctionnent sans compte ; effacez votre CV quand vous avez terminé.</p>
           </div>
         </main>
       </div>
@@ -51,20 +47,28 @@ export default function Onboarding() {
   );
 }
 
-function SectionIntro({ number, icon, title, text }: { number: string; icon: ReactNode; title: string; text: string }) {
+function SectionIntro({ number, icon, title, text }: { number: string; icon: ReactNode; title: string; text?: string }) {
   return (
     <div className="flex items-center gap-3 px-1">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fc] text-[#34589e]">{icon}</span>
-      <div className="min-w-0 flex-1"><p className="text-[10px] font-bold tracking-[0.12em] text-[#5871a5]">ÉTAPE {number}</p><h2 className="text-base font-semibold text-[#26344f]">{title}</h2><p className="text-xs leading-5 text-[#778195]">{text}</p></div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-bold tracking-[0.12em] text-[#5871a5]">ÉTAPE {number}</p>
+        <h2 className="text-base font-semibold text-[#26344f]">{title}</h2>
+        {text && <p className="text-xs leading-5 text-[#778195]">{text}</p>}
+      </div>
     </div>
   );
 }
 
-function Step({ number, title, text, active = false }: { number: string; title: string; text: string; active?: boolean }) {
+function Step({ number, title, text, active = false, last = false }: { number: string; title: string; text: string; active?: boolean; last?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${active ? "bg-[#f4b17c] text-[#293f6e]" : "bg-white/10 text-white"}`}>{active ? <Check size={16} /> : number}</span>
-      <span><b className={`block text-sm ${active ? "text-white" : "text-[#e0e8fa]"}`}>{title}</b><small className="text-xs text-[#c8d5ef]">{text}</small></span>
-    </div>
+    <li className="relative flex items-center gap-4">
+      {!last && <span aria-hidden className="absolute left-[17px] top-9 h-5 w-px bg-white/25" />}
+      <span className={`relative grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ring-4 ring-white/10 ${active ? "bg-[#f4b17c] text-[#293f6e]" : "bg-white/15 text-white"}`}>{active ? <Check size={16} /> : number}</span>
+      <span className="min-w-0">
+        <b className={`block text-sm ${active ? "text-white" : "text-[#e0e8fa]"}`}>{title}</b>
+        <small className="text-xs text-[#c8d5ef]">{text}</small>
+      </span>
+    </li>
   );
 }
