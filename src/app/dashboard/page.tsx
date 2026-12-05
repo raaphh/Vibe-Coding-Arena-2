@@ -25,7 +25,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const target = offre === undefined ? matches[0] : matches.find(({ id }) => id === offre);
   if (!target) notFound();
 
-  const skills = [
+  const skills: { name: string; value: number; tone: "blue" | "orange" }[] = [
     { name: "Pilotage de projet", value: 92, tone: "blue" },
     { name: "Analyse métier", value: 85, tone: "blue" },
     { name: "SQL", value: 58, tone: "blue" },

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import * as pdfjsLib from "pdfjs-dist/build/pdf.mjs";
 import * as mammoth from "mammoth";
 import {
   CV_NO_FILE,
@@ -13,18 +12,27 @@ import { redactCvText } from "@/features/cv/redact";
 import { updateProfile } from "./profile-store";
 
 // Le worker PDF.js est servi localement depuis /public ; aucun document n’est envoyé à une API.
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
 type ExtractedCv = { text: string; pageCount: number | null };
 
 async function extractPdf(file: File): Promise<ExtractedCv> {
-  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
+  GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
+
+  const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
   const pages: string[] = [];
+
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    pages.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+
+    pages.push(
+      content.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" "),
+    );
   }
+
   return { text: pages.join("\n\n"), pageCount: pdf.numPages };
 }
 
