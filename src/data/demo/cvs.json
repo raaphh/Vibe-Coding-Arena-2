@@ -1,0 +1,10 @@
+[
+  { "id": "reconversion", "label": "Assistant administratif", "skills": [
+    { "name": "Excel", "source": "CV", "evidence": "Production de rapports mensuels sous Excel", "level": "Intermédiaire" }
+  ] },
+  { "id": "analyste", "label": "Analyste confirmé", "skills": [
+    { "name": "SQL", "source": "CV", "evidence": "Écriture des requêtes du reporting", "level": "Avancé" },
+    { "name": "Python", "source": "CV", "evidence": "Automatisation avec pandas", "level": "Intermédiaire" },
+    { "name": "Statistiques", "source": "CV", "evidence": "Analyse des distributions", "level": "Intermédiaire" }
+  ] }
+]

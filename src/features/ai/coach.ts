@@ -7,6 +7,7 @@ type ExerciseContext = { role: string; skill: string; matched: string[] };
 export const exerciseSchema = z.object({
   exercise: z.string().trim().min(1),
   successCriterion: z.string().trim().min(1),
+  interpretation: z.string().trim().min(1).optional(),
 });
 
 export async function recommendExercise(

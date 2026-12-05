@@ -2,16 +2,18 @@
 
 import { APIError } from "openai";
 import { coachForOffer } from "@/server/ai/coach";
-import { demoOffers, demoSkills } from "@/server/demo";
+import { demoProjection } from "@/server/demo-projection";
 
-export async function generateDemoExercise(offerId: string) {
-  const offer = demoOffers.find(({ id }) => id === offerId);
-  if (!offer) return { status: "error" as const, message: "Offre inconnue." };
+export async function generateDemoExercise(queryString: string) {
+  const scenario = typeof queryString === "string" && queryString.length <= 4000
+    ? demoProjection(Object.fromEntries(new URLSearchParams(queryString))) : null;
+  if (!scenario) return { status: "error" as const, message: "Objectif invalide." };
+  if (!scenario.projection.gaps.length) return { status: "no_gap" as const };
   if (!process.env.AI_GATEWAY_API_KEY?.trim()) {
     return { status: "error" as const, message: "Le coach IA est en attente de configuration. L’exercice de démonstration reste disponible." };
   }
   try {
-    return await coachForOffer(demoSkills.map(({ name }) => name), offer);
+    return await coachForOffer(scenario.projection, scenario.offer.title);
   } catch (error) {
     const message = error instanceof APIError && (error.status === 402 || error.status === 429)
       ? "Le quota du coach est atteint. L’exercice de démonstration reste disponible."

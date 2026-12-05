@@ -1,0 +1,27 @@
+{
+  "requirements": {
+    "frontend": [
+      { "skill": "React", "importance": 5, "hours": 40 },
+      { "skill": "TypeScript", "importance": 4, "hours": 32 },
+      { "skill": "Accessibilité", "importance": 3, "hours": 24 }
+    ],
+    "data": [
+      { "skill": "SQL", "importance": 5, "hours": 32 },
+      { "skill": "Statistiques", "importance": 4, "hours": 48 },
+      { "skill": "Python", "importance": 3, "hours": 40 }
+    ]
+  },
+  "trends": [
+    { "sector": "Numérique", "location": "Bruxelles", "offers": [120,144], "jobs": [2000,2120] },
+    { "sector": "Numérique", "location": "Lille", "offers": [100,101], "jobs": [1800,1800] },
+    { "sector": "Services", "location": "Bruxelles", "offers": [80,68], "jobs": [1500,1420] },
+    { "sector": "Services", "location": "Lille", "offers": [60,66], "jobs": [1000,1010] }
+  ],
+  "courses": [
+    { "title": "Interfaces web typées", "skills": ["React","TypeScript"], "affiliated": true },
+    { "title": "Accessibilité des formulaires", "skills": ["Accessibilité"], "affiliated": true },
+    { "title": "Premiers tableaux de bord", "skills": ["SQL","Statistiques"], "affiliated": true },
+    { "title": "Python pour l’analyse", "skills": ["Python","Statistiques"], "affiliated": true },
+    { "title": "SQL pratique", "skills": ["SQL"], "affiliated": true }
+  ]
+}
