@@ -101,7 +101,7 @@ function AuthDialog({
           {message && <div className={styles.formMessage} role="status">{message}</div>}
           <button className={styles.primaryButton} disabled={busy} type="submit">{busy ? "En cours…" : isRegister ? "Créer mon compte" : "Se connecter"}<ArrowRight size={17} /></button>
         </form>
-        <div className={styles.authSwitch}>{isRegister ? "Vous avez déjà un compte ?" : "Vous découvrez SkillTrack ?"}<button type="button" onClick={() => onSwitch(isRegister ? "login" : "register")}>{isRegister ? "Se connecter" : "Créer un compte"}</button></div>
+        <div className={styles.authSwitch}>{isRegister ? "Vous avez déjà un compte ?" : "Vous découvrez SkillTrack ?"}<button type="button" onClick={() => isRegister ? window.location.assign("/dashboard") : onSwitch("register")}>{isRegister ? "Se connecter" : "Créer un compte"}</button></div>
         <div className={styles.dialogPrivacy}><LockKeyhole size={14} /> Vos données restent privées et sous votre contrôle.</div>
       </section>
     </div>
@@ -151,6 +151,10 @@ export default function Page() {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const showAuth = (mode: AuthMode) => { setMenuOpen(false); setAuthMode(mode); };
+  const goToDashboard = () => {
+    setMenuOpen(false);
+    window.location.assign("/dashboard");
+  };
 
   return (
     <div className={styles.page} id="accueil">
@@ -161,9 +165,9 @@ export default function Page() {
             <a href="#fonctionnement" onClick={() => setMenuOpen(false)}>Comment ça marche</a>
             <a href="#bilan" onClick={() => setMenuOpen(false)}>Votre bilan</a>
             <a href="#confidentialite" onClick={() => setMenuOpen(false)}>Confidentialité</a>
-            <div className={styles.mobileActions}><button type="button" onClick={() => showAuth("login")}>Se connecter</button><button type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
+            <div className={styles.mobileActions}><button type="button" onClick={goToDashboard}>Se connecter</button><button type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
           </nav>
-          <div className={styles.headerActions}><button className={styles.loginButton} type="button" onClick={() => showAuth("login")}>Se connecter</button><button className={styles.primaryButton} type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
+          <div className={styles.headerActions}><button className={styles.loginButton} type="button" onClick={goToDashboard}>Se connecter</button><button className={styles.primaryButton} type="button" onClick={() => showAuth("register")}>Créer mon compte <ArrowRight size={16} /></button></div>
           <button className={styles.menuButton} type="button" aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </header>
