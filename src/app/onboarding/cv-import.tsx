@@ -7,6 +7,7 @@ import {
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
 import LinkedInCvImport from "./linkedin-cv-import";
+import { updateProfile } from "./profile-store";
 
 type Account =
   | { status: "loading" | "demo" | "signed-out" | "failed" }
@@ -79,6 +80,13 @@ export default function CvImport({
     void loadAccount();
     return () => controller.abort();
   }, [attempt]);
+
+  // Le texte affiché (CV importé ou profil LinkedIn) alimente l’analyse du profil, plus bas sur la page.
+  const profileText = account.status === "signed-in" || account.status === "demo" ? (draft ?? cv)?.text ?? "" : "";
+  const profileOrigin = draft?.source === "linkedin" ? "linkedin" : "cv";
+  useEffect(() => {
+    updateProfile({ text: profileText, origin: profileOrigin, busy: pending });
+  }, [profileText, profileOrigin, pending]);
 
   function showDraft(value: ReviewDraft | null) {
     setDraft(value);

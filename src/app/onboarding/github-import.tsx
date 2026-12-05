@@ -1,8 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { updateProfile } from "./profile-store";
 
-type Repository = { id: number; name: string; url: string };
+type Repository = {
+  id: number;
+  name: string;
+  url: string;
+  language: string | null;
+  topics: string[];
+  description: string | null;
+};
 type Evidence = Repository & { source: "github" };
 type Connection =
   | { status: "loading" | "signed-out" | "unavailable" | "failed" }
@@ -79,6 +87,13 @@ export default function GitHubImport({ authorization }: { authorization?: string
     void loadRepositories();
     return () => controller.abort();
   }, [attempt]);
+
+  // Les dépôts retenus servent de preuves dans l’analyse du profil, plus bas sur la page.
+  useEffect(() => {
+    updateProfile({
+      repositories: evidence.map(({ name, url, language, topics, description }) => ({ name, url, language, topics, description })),
+    });
+  }, [evidence]);
 
   async function saveSelection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,12 +217,17 @@ export default function GitHubImport({ authorization }: { authorization?: string
             <div className="mt-5">
               <h3 className="text-sm font-semibold">Preuves GitHub</h3>
               <ul className="mt-1 divide-y divide-border">
-                {evidence.map(({ id, name, url }) => (
+                {evidence.map(({ id, name, url, language, topics }) => (
                   <li key={id} className="py-2">
                     <a href={url} target="_blank" rel="noreferrer" className="block wrap-anywhere text-sm text-primary hover:underline">
                       <strong>{name}</strong>
                       <span className="block text-muted-foreground">{url}</span>
                     </a>
+                    {(language || topics.length > 0) && (
+                      <p className="mt-0.5 wrap-anywhere text-xs text-muted-foreground">
+                        {[language, ...topics.slice(0, 6)].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

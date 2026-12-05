@@ -2,6 +2,7 @@ import { demoOffers, demoSkills } from "@/server/demo";
 import { getLinkedInSettings } from "@/server/integrations/linkedin";
 import CvImport from "./cv-import";
 import GitHubImport from "./github-import";
+import MarketFit from "./market-fit";
 
 export const metadata = { title: "Profil" };
 
@@ -19,6 +20,7 @@ export default async function Onboarding({ searchParams }: PageProps<"/onboardin
         />
         <GitHubImport authorization={typeof github === "string" ? github : undefined} />
       </div>
+      <MarketFit />
       <section className="panel mt-5 max-w-2xl">
         <h2 className="text-xl font-semibold">Profil de démonstration</h2>
         <p className="mt-2 text-muted-foreground">Le CV et les dépôts GitHub de cet exemple fournissent trois compétences. Choisissez un poste pour voir les écarts.</p>

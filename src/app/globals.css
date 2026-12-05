@@ -1,4 +1,5 @@
 @import "tailwindcss";
+<<<<<<< HEAD
 :root {
   font-family: 'Inter', sans-serif;
   color: #18233d;
@@ -19,6 +20,34 @@
   --surface: #fff;
   --bg: #f5f7fa;
   --radius-card: 16px;
+=======
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: "DM Sans Variable", sans-serif;
+  --color-background: #f7f8f3;
+  --color-foreground: #182d27;
+  --color-card: #ffffff;
+  --color-card-foreground: #182d27;
+  --color-primary: #235c49;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e4efdf;
+  --color-secondary-foreground: #294c37;
+  --color-muted: #edf0e9;
+  --color-muted-foreground: #52635b;
+  --color-accent: #d7eda8;
+  --color-accent-foreground: #203623;
+  --color-border: #d6dfd4;
+  --color-input: #c4cfc4;
+  --color-ring: #376c50;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #182d27;
+  --color-destructive: #ad3636;
+  /* Diagramme de Kiviat : paire validée (contraste et daltonisme) sur la carte blanche. */
+  --color-chart-cv: #1a7f5a;
+  --color-chart-target: #6a4ce2;
+  --radius-lg: 0.875rem;
+>>>>>>> origin/feat/importcv
 }
 
 * { box-sizing: border-box; }
