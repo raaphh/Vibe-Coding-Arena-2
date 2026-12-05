@@ -8,14 +8,23 @@ import {
   MAX_CV_BYTES,
   MAX_CV_SIZE_MB,
 } from "@/features/cv/import";
+import { hasReadableText } from "@/features/cv/ocr";
 import { redactCvText } from "@/features/cv/redact";
+import {
+  OcrError,
+  recognizeImageCv,
+  recognizeUnreadablePdfPages,
+  type OcrProgress,
+  type OcrSummary,
+} from "./cv-ocr";
 import { updateProfile } from "./profile-store";
 
 // Le worker PDF.js est servi localement depuis /public ; aucun document n’est envoyé à une API.
+// La reconnaissance de texte (OCR) des images et des PDF scannés s’exécute aussi dans le navigateur.
 
-type ExtractedCv = { text: string; pageCount: number | null };
+type ExtractedCv = { text: string; pageCount: number | null; ocr?: OcrSummary | null; unreadPages?: number };
 
-async function extractPdf(file: File): Promise<ExtractedCv> {
+async function extractPdf(file: File, onProgress: OcrProgress): Promise<ExtractedCv> {
   const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
   GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -33,7 +42,11 @@ async function extractPdf(file: File): Promise<ExtractedCv> {
     );
   }
 
-  return { text: pages.join("\n\n"), pageCount: pdf.numPages };
+  // Pages scannées ou au texte illisible : reconnaissance optique (OCR) dans le navigateur.
+  const { texts, ocr, unreadPages } = await recognizeUnreadablePdfPages(pdf, pages, onProgress);
+  const pageCount = pdf.numPages;
+  void pdf.loadingTask.destroy();
+  return { text: texts.filter((text) => text.trim()).join("\n\n"), pageCount, ocr, unreadPages };
 }
 
 async function extractDocx(file: File): Promise<ExtractedCv> {
@@ -41,11 +54,22 @@ async function extractDocx(file: File): Promise<ExtractedCv> {
   return { text: result.value, pageCount: null };
 }
 
+async function extractImage(file: File, onProgress: OcrProgress): Promise<ExtractedCv> {
+  const { text, ocr } = await recognizeImageCv(file, onProgress);
+  return { text, pageCount: 1, ocr };
+}
+
+function describeOcr({ pages, confidence }: OcrSummary, pageCount: number | null) {
+  const read = pages === pageCount ? "texte reconnu par OCR" : `${pages} ${pages === 1 ? "page reconnue" : "pages reconnues"} par OCR`;
+  return `${read}, confiance moyenne ${confidence}\u00a0%`;
+}
+
 export default function CvImport() {
   const [draft, setDraft] = useState<ExtractedCv | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [progress, setProgress] = useState<number | null>(null);
 
   useEffect(() => {
     updateProfile({ text: draft?.text ?? "", origin: "cv", busy: pending });
@@ -73,27 +97,40 @@ export default function CvImport() {
       return;
     }
 
-    const extension = file.name.split(".").pop()?.toLowerCase();
-    if (extension !== "pdf" && extension !== "docx") {
-      setError("Sans appel serveur, seuls les fichiers PDF et DOCX peuvent être lus. Enregistrez un fichier .doc au format .docx puis réessayez.");
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const isImage = ["png", "jpg", "jpeg"].includes(extension);
+    if (extension !== "pdf" && extension !== "docx" && !isImage) {
+      setError("Sans appel serveur, seuls les fichiers PDF, DOCX, PNG et JPEG peuvent être lus. Enregistrez un fichier .doc au format .docx puis réessayez.");
       return;
     }
 
     setPending(true);
+    setProgress(null);
     try {
-      const extracted = extension === "pdf" ? await extractPdf(file) : await extractDocx(file);
+      const extracted = extension === "pdf"
+        ? await extractPdf(file, setProgress)
+        : isImage ? await extractImage(file, setProgress) : await extractDocx(file);
       const text = redactCvText(extracted.text).trim();
-      if (!text) {
-        setError("Aucun texte n’a été trouvé. Le PDF est peut-être un scan image ; utilisez un PDF avec texte sélectionnable ou un DOCX.");
+      if (!text || (extracted.ocr && !hasReadableText(text))) {
+        setError(extracted.ocr
+          ? "Aucun texte lisible n’a été reconnu. Importez un scan plus net ou le fichier d’origine du CV."
+          : "Aucun texte n’a été trouvé dans ce fichier.");
         return;
       }
       setDraft({ ...extracted, text });
-      setNotice("CV lu dans le navigateur. Le texte masqué reste temporaire sur cette page.");
+      setNotice(extracted.ocr
+        ? "CV lu dans le navigateur par reconnaissance optique (OCR). Relisez le texte : certains caractères peuvent être mal reconnus. Le texte masqué reste temporaire sur cette page."
+        : extracted.unreadPages
+          ? `CV lu dans le navigateur, sauf ${extracted.unreadPages} ${extracted.unreadPages === 1 ? "page scannée restée illisible" : "pages scannées restées illisibles"}. Le texte masqué reste temporaire sur cette page.`
+          : "CV lu dans le navigateur. Le texte masqué reste temporaire sur cette page.");
       form.reset();
     } catch (cause) {
-      setError(cause instanceof Error ? `Lecture impossible : ${cause.message}` : "La lecture du CV a échoué.");
+      setError(cause instanceof OcrError
+        ? cause.message
+        : cause instanceof Error ? `Lecture impossible : ${cause.message}` : "La lecture du CV a échoué.");
     } finally {
       setPending(false);
+      setProgress(null);
     }
   }
 
@@ -138,14 +175,14 @@ export default function CvImport() {
       {!draft && (
         <>
           <div className="mt-5 rounded-xl border border-[#dbe3f0] bg-[#f7f9fd] p-4 text-sm leading-6 text-[#4e5e7b]">
-            Formats acceptés : PDF avec texte sélectionnable et DOCX · {MAX_CV_SIZE_MB} Mo maximum. Les PDF scannés et les anciens fichiers DOC nécessitent une conversion préalable.
+            Formats acceptés : PDF (même scanné), DOCX, PNG et JPEG · {MAX_CV_SIZE_MB} Mo maximum. Les scans et les images sont lus par reconnaissance optique (OCR) dans votre navigateur ; les anciens fichiers DOC nécessitent une conversion préalable.
           </div>
           <form className="mt-5 grid gap-3" onSubmit={importCv} aria-busy={pending}>
             <label htmlFor="cv-file" className="text-sm font-semibold text-[#26344f]">Fichier du CV</label>
-            <input id="cv-file" name="cv" type="file" disabled={pending} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            <input id="cv-file" name="cv" type="file" disabled={pending} accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg"
               className="w-full min-w-0 rounded-xl border border-[#d6deeb] bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#eaf0fc] file:px-3 file:py-2 file:font-semibold file:text-[#34589e]" />
             <button type="submit" className="action justify-self-start disabled:opacity-60" disabled={pending}>
-              {pending ? "Lecture en cours…" : "Lire et masquer le texte"}
+              {pending ? (progress === null ? "Lecture en cours…" : `Reconnaissance du texte (OCR)… ${progress}\u00a0%`) : "Lire et masquer le texte"}
             </button>
           </form>
         </>
@@ -155,7 +192,7 @@ export default function CvImport() {
         <div className="mt-5 grid gap-3 border-t border-[#e8ecf2] pt-5">
           <div>
             <h3 className="font-semibold text-[#26344f]">Relire le texte masqué</h3>
-            {draft.pageCount !== null && <p className="mt-1 text-sm text-[#778195]">{draft.pageCount} {draft.pageCount === 1 ? "page lue" : "pages lues"}</p>}
+            {draft.pageCount !== null && <p className="mt-1 text-sm text-[#778195]">{draft.pageCount} {draft.pageCount === 1 ? "page lue" : "pages lues"}{draft.ocr ? ` · ${describeOcr(draft.ocr, draft.pageCount)}` : null}</p>}
           </div>
           <label htmlFor="cv-review-text" className="text-sm font-semibold">Texte extrait du CV</label>
           <textarea id="cv-review-text" value={draft.text} rows={10} autoComplete="off" spellCheck={false}

@@ -1,6 +1,8 @@
 node_modules/
 .next/
 out/
+# Moteur et modèles OCR, copiés depuis node_modules par scripts/copy-ocr-assets.mjs
+/public/ocr/
 .vercel/
 .env*
 !.env.example
