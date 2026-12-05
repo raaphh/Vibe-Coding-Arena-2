@@ -15,9 +15,7 @@ Ouvrir [127.0.0.1:3000](http://127.0.0.1:3000), choisir **Explorer le profil**, 
 
 ## Importer un CV et des preuves GitHub
 
-Dans **Profil**, choisissez un CV PDF, DOC, DOCX, PNG ou JPEG de 10 Mo maximum, puis **Extraire et masquer le texte**. SkillTrack masque les données détectées, dont le nom, le prénom, les coordonnées, l’âge, la date de naissance et les mentions explicites de genre ou de religion. Relisez l’aperçu modifiable. Les PDF sont limités à 25 pages.
-
-Les images (photo, capture, scan) et les pages PDF sans texte lisible sont lues par reconnaissance optique de caractères (OCR). Cela couvre les PDF scannés, le texte vectorisé et les polices dont le copier-coller donne des caractères illisibles. L’OCR utilise [Tesseract](https://github.com/naptha/tesseract.js) avec les modèles français et anglais installés par `npm install` : l’image reste sur le serveur SkillTrack, sans appel externe. Un PDF peut avoir 5 pages lues par OCR au maximum. L’aperçu indique la confiance moyenne de la lecture : corrigez les erreurs avant d’enregistrer. Le rendu des pages PDF utilise `@napi-rs/canvas`, installé avec les dépendances.
+Dans **Profil**, choisissez un CV PDF, DOC ou DOCX de 10 Mo maximum, puis **Extraire et masquer le texte**. SkillTrack masque les données détectées, dont le nom, le prénom, les coordonnées, l’âge, la date de naissance et les mentions explicites de genre ou de religion. Relisez l’aperçu modifiable. Les PDF sont limités à 25 pages. Pour un CV scanné, utilisez une version dont le texte peut être sélectionné.
 
 Une fois connecté, choisissez **Enregistrer le texte relu** pour conserver le texte masqué dans votre compte. Le texte peut être retrouvé après reconnexion, corrigé, remplacé ou supprimé. Les CV enregistrés avant l’ajout du masquage s’ouvrent dans un aperçu à relire avant leur remplacement. Le document source est traité en mémoire et son nom d’origine reste dans le navigateur.
 

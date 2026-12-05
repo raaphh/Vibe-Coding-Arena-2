@@ -1,17 +1,11 @@
-import type { RepositorySignal } from "@/features/market/jobs";
-
-// Profil partagé entre les panneaux de la page : le panneau CV publie le texte affiché,
-// le panneau GitHub publie les dépôts retenus, l'analyse du profil lit les deux.
+// État temporaire du profil dans l’onglet courant. Rien n’est enregistré dans un compte.
 export type ProfileSnapshot = {
-  /** Texte du CV, ou du profil LinkedIn importé, tel qu'affiché dans le panneau CV. */
   text: string;
-  origin: "cv" | "linkedin";
-  /** Le panneau CV enregistre ou importe un fichier. */
+  origin: "cv";
   busy: boolean;
-  repositories: RepositorySignal[];
 };
 
-const empty: ProfileSnapshot = { text: "", origin: "cv", busy: false, repositories: [] };
+const empty: ProfileSnapshot = { text: "", origin: "cv", busy: false };
 let snapshot = empty;
 const listeners = new Set<() => void>();
 
@@ -25,9 +19,7 @@ export function updateProfile(patch: Partial<ProfileSnapshot>) {
 
 export function subscribeProfile(listener: () => void) {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => listeners.delete(listener);
 }
 
 export const readProfile = () => snapshot;
