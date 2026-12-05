@@ -12,7 +12,6 @@ const items = [
   { href: "/dashboard", label: "Tableau de bord", Icon: LayoutGrid },
   { href: "/marche", label: "Marché", Icon: TrendingUp },
   { href: "/passeport", label: "Passeport", Icon: IdCard },
-  { href: "/coach", label: "Coach prédictif", Icon: Target },
   { href: "/opportunites", label: "Opportunités", Icon: BriefcaseBusiness },
 ];
 
