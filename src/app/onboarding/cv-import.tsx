@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  CV_ACCOUNT_HEADER, CV_INVALID_FILE, CV_MIME_TYPES, CV_NO_FILE, CV_TOO_LARGE, MAX_CV_BYTES, MAX_CV_SIZE_MB,
+  CV_ACCOUNT_HEADER, CV_INVALID_FILE, CV_MIME_TYPES, CV_NO_FILE, CV_TOO_LARGE, isCvFormat, MAX_CV_BYTES, MAX_CV_SIZE_MB,
   type CvExtraction, type CvRetrieval, type ImportedCv,
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
@@ -14,6 +14,10 @@ type Account =
   | { status: "signed-in"; id: string; email: string };
 
 const importError = "Le CV n’a pas pu être importé. Réessayez.";
+const acceptedFiles = [
+  ...Object.keys(CV_MIME_TYPES).map((format) => `.${format}`),
+  ...new Set(Object.values(CV_MIME_TYPES)),
+].join(",");
 type ReviewDraft = CvExtraction & { source?: "linkedin" };
 
 export default function CvImport({
@@ -183,7 +187,7 @@ export default function CvImport({
       return;
     }
     const format = file.name.split(".").pop()?.toLowerCase();
-    if (format !== "pdf" && format !== "doc" && format !== "docx") {
+    if (!isCvFormat(format)) {
       setError(CV_INVALID_FILE);
       return;
     }
@@ -197,6 +201,11 @@ export default function CvImport({
     }
 
     setPending(true);
+    setNotice(format === "png" || format === "jpg" || format === "jpeg"
+      ? "Lecture de l’image par reconnaissance optique (OCR)… Comptez quelques secondes."
+      : format === "pdf"
+        ? "Lecture du PDF… S’il est scanné, la reconnaissance optique (OCR) peut prendre jusqu’à une minute."
+        : "Lecture du document…");
     try {
       const response = await fetch("/api/cv", {
         method: "POST",
@@ -209,13 +218,16 @@ export default function CvImport({
       if (!checkCvAccount(response)) return;
       const result: CvExtraction | { error: string } | null = await response.json().catch(() => null);
       if (!response.ok || !result || "error" in result) {
+        setNotice("");
         setError(result && "error" in result ? result.error
           : response.status === 413 ? "L’hébergement a refusé la taille de ce fichier." : importError);
         return;
       }
       showDraft(result);
+      setNotice("");
       form.reset();
     } catch {
+      setNotice("");
       setError(importError);
     } finally {
       setPending(false);
@@ -346,12 +358,13 @@ export default function CvImport({
       {(account.status === "signed-in" || account.status === "demo") && (
         <>
           <p id="cv-format" className="mt-3 text-sm text-muted-foreground">
-            PDF, DOC ou DOCX, jusqu’à {MAX_CV_SIZE_MB} Mo.
+            PDF, DOC, DOCX, PNG ou JPEG, jusqu’à {MAX_CV_SIZE_MB} Mo. Les images et les PDF scannés
+            ou non copiables sont lus par reconnaissance optique de caractères (OCR).
           </p>
           <form className="mt-4 grid gap-3" onSubmit={importCv} aria-busy={pending}>
             <label htmlFor="cv-file" className="text-sm font-semibold">Fichier du CV</label>
             <input id="cv-file" name="cv" type="file" disabled={pending}
-              accept={`.pdf,.doc,.docx,${Object.values(CV_MIME_TYPES).join(",")}`}
+              accept={acceptedFiles}
               aria-describedby="cv-format"
               className="w-full min-w-0 rounded-lg border border-input p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:font-semibold file:text-secondary-foreground" />
             <button type="submit" className="action justify-self-start disabled:opacity-60" disabled={pending}>
@@ -392,8 +405,16 @@ export default function CvImport({
             )}
           </div>
           <label htmlFor="cv-review-text" className="text-sm font-semibold">
-            {draft.source === "linkedin" ? "Texte sélectionné sur LinkedIn" : "Texte extrait du CV"}
+            {draft.source === "linkedin" ? "Texte sélectionné sur LinkedIn"
+              : draft.ocr ? "Texte reconnu dans le CV (OCR)" : "Texte extrait du CV"}
           </label>
+          {draft.ocr && (
+            <p className="text-sm text-muted-foreground">
+              Reconnaissance optique sur {draft.ocr.pages} {draft.ocr.pages > 1 ? "pages" : "page"}, confiance
+              moyenne {draft.ocr.confidence} %. Corrigez les erreurs de lecture, surtout les noms d’outils, les dates
+              et les coordonnées restantes, avant d’enregistrer.
+            </p>
+          )}
           <textarea
             id="cv-review-text"
             value={draft.text}

@@ -5,6 +5,7 @@ import {
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
 import { CvImportError, extractCvText } from "@/server/cv/extract";
+import { extractImageCvText } from "@/server/cv/ocr";
 import { extractWordCvText } from "@/server/cv/word";
 import { createAccountClient, isAccountMutationAllowed } from "@/server/integrations/supabase";
 
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
 const cvFields = "text,page_count,imported_at,reviewed_at";
 const cvFileName = "CV";
-const formats = ["pdf", "doc", "docx"] as const;
+const formats = ["pdf", "doc", "docx", "png", "jpg"] as const;
 const maxTextLength = 200_000;
 // JSON can encode one UTF-16 code unit as six ASCII bytes, plus the fixed fields.
 const maxReviewBytes = 6 * maxTextLength + 512;
@@ -144,8 +145,10 @@ export async function POST(request: Request) {
 
     const data = await readBody(request, MAX_CV_BYTES, CV_TOO_LARGE);
     if (!data.length) throw new CvImportError(CV_NO_FILE, 400);
-    const { text, pageCount } = format === "pdf" ? await extractCvText(data) : await extractWordCvText(data, format);
-    return Response.json({ text: redactCvText(text, { inferName: true }), pageCount }, { headers });
+    const extraction = format === "pdf" ? await extractCvText(data)
+      : format === "doc" || format === "docx" ? await extractWordCvText(data, format)
+        : await extractImageCvText(data);
+    return Response.json({ ...extraction, text: redactCvText(extraction.text, { inferName: true }) }, { headers });
   } catch (error) {
     return respondError(error);
   }

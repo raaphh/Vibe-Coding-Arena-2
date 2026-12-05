@@ -3,16 +3,15 @@ import { join, sep } from "node:path";
 import { getDocument, PasswordException } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextContent } from "pdfjs-dist/types/src/display/api";
 import type { CvExtraction } from "@/features/cv/import";
+import { hasReadableText, MAX_OCR_PAGES, needsOcr } from "@/features/cv/ocr";
+import { CvImportError } from "./errors";
+import { recognizeImages, renderPdfPage } from "./ocr";
+
+export { CvImportError } from "./errors";
 
 const MAX_PAGES = 25;
 const MAX_TEXT_LENGTH = 200_000;
 const pdfAssets = join(process.cwd(), "node_modules", "pdfjs-dist");
-
-export class CvImportError extends Error {
-  constructor(message: string, public readonly status: number) {
-    super(message);
-  }
-}
 
 export async function extractCvText(data: Uint8Array): Promise<CvExtraction> {
   const header = new TextDecoder().decode(data.subarray(0, 1024));
@@ -73,14 +72,44 @@ export async function extractCvText(data: Uint8Array): Promise<CvExtraction> {
       pages.push(text);
     }
 
-    const text = pages.filter(Boolean).join("\n\n");
-    if (!text) {
+    // Pages scannées, texte vectorisé ou police sans correspondance Unicode : lecture par OCR.
+    const unreadable = pages.flatMap((text, index) => (needsOcr(text) ? [index] : []));
+    let ocr: CvExtraction["ocr"] = null;
+    if (unreadable.length > MAX_OCR_PAGES) {
       throw new CvImportError(
-        "Aucun texte n’a été trouvé. Utilisez un PDF dont le texte peut être sélectionné.",
+        `Ce PDF compte ${unreadable.length} pages sans texte lisible. La reconnaissance de texte lit ${MAX_OCR_PAGES} pages au maximum : importez seulement les pages du CV.`,
         422,
       );
     }
-    return { text, pageCount: pdf.numPages };
+    if (unreadable.length) {
+      try {
+        const images = [];
+        for (const index of unreadable) images.push(await renderPdfPage(await pdf.getPage(index + 1)));
+        const { texts, confidence } = await recognizeImages(images, { firstPageIsCvStart: unreadable[0] === 0 });
+        unreadable.forEach((pageIndex, position) => {
+          pages[pageIndex] = texts[position] ?? "";
+        });
+        ocr = { pages: unreadable.length, confidence };
+      } catch (error) {
+        // Sans OCR possible, les pages dont le texte est lisible restent utilisables.
+        const readablePages = pages.filter((text, index) => !unreadable.includes(index) && text);
+        if (!readablePages.length) throw error;
+        unreadable.forEach((pageIndex) => {
+          pages[pageIndex] = "";
+        });
+      }
+    }
+
+    const text = pages.filter(Boolean).join("\n\n");
+    if (!hasReadableText(text)) {
+      throw new CvImportError(
+        ocr
+          ? "Aucun texte lisible n’a été reconnu dans ce PDF. Importez une version plus nette du CV."
+          : "Aucun texte n’a été trouvé dans ce PDF.",
+        422,
+      );
+    }
+    return ocr ? { text, pageCount: pdf.numPages, ocr } : { text, pageCount: pdf.numPages };
   } catch (error) {
     if (error instanceof CvImportError) throw error;
     if (error instanceof PasswordException) {
