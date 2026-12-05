@@ -1,5 +1,3 @@
-import { requireUser } from "@/server/auth";
-import { getProfileSkills } from "@/server/profile";
 import styles from "../pages.module.css";
 
 export const metadata = { title: "Passeport" };
@@ -7,8 +5,7 @@ export const metadata = { title: "Passeport" };
 const LEVELS: Record<string, number> = { "Débutant": 35, "Intermédiaire": 65, "Avancé": 85, "Expert": 95 };
 
 export default async function Passport() {
-  const user = await requireUser();
-  const { skills } = getProfileSkills();
+
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
   const since = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(user.createdAt);
 
