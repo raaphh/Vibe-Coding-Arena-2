@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, Check, FileBadge2, Target } from "lucide-react";
 import CvImport from "./cv-import";
 import MarketFit from "./market-fit";
+import styles from "./page.module.css";
 
 export const metadata = { title: "Profil" };
 
@@ -13,7 +14,7 @@ export default function Onboarding() {
       <div className="flex min-h-screen">
         <AppSidebar />
 
-        <main className="min-w-0 flex-1">
+        <main className={`${styles.profile} min-w-0 flex-1`}>
           <div className="mx-auto max-w-[1500px] space-y-7 px-5 py-7 sm:px-8 lg:px-12 lg:py-9">
             <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#294783] via-[#315395] to-[#3e64a8] p-6 text-white shadow-[0_14px_35px_rgba(35,62,111,0.16)] sm:p-9">
               <div className="grid gap-8 lg:grid-cols-[1fr_320px] lg:items-center">

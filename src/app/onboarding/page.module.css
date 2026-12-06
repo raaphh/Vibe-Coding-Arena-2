@@ -1,0 +1,153 @@
+.profile {
+  background: radial-gradient(ellipse at 100% 0%, #e8effc 0%, transparent 48%), #f5f7fb;
+}
+
+.profile :global(.panel) {
+  border: 1px solid #dfe6f1;
+  border-radius: 22px;
+  background: #fff;
+  padding: clamp(20px, 3vw, 30px);
+  box-shadow: 0 4px 8px #213c6b03, 0 12px 32px #213c6b06;
+}
+
+.profile button,
+.profile :global(.action) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 12px 20px;
+  border: 1px solid #cddbf1;
+  border-radius: 13px;
+  background: #f0f5ff;
+  color: #284b83;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 2px 3px #213c6b05;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.profile :global(.action) {
+  border-color: #315a9f;
+  background: linear-gradient(135deg, #3768b4, #284780);
+  color: #fff;
+  box-shadow: 0 4px 8px #29478314, 0 7px 18px #29478320, inset 0 1px 0 #ffffff26;
+}
+
+/* Downloads are secondary to importing and analysing the CV. */
+.profile :global(#cv) button[type="button"]:first-child,
+.profile :global(#analyse) > div > button:global(.action) {
+  background: #f0f5ff;
+  border-color: #cddbf1;
+  color: #284b83;
+  box-shadow: 0 2px 3px #213c6b05;
+}
+
+.profile :global(#cv) button[type="button"] + button {
+  background: #fff;
+  border-color: #e6d7d8;
+  color: #964b54;
+  box-shadow: none;
+}
+
+.profile > div > div > a:global(.action) {
+  min-height: 50px;
+  margin-top: 8px;
+  padding-inline: 24px;
+}
+
+.profile :global(.action) svg {
+  flex-shrink: 0;
+  transition: transform 180ms ease;
+}
+
+.profile input[type="file"] {
+  padding: 10px;
+  border: 1px dashed #bbcae2;
+  background: #f8faff;
+  border-radius: 15px;
+  color: #65728a;
+}
+
+.profile input[type="file"]::file-selector-button {
+  margin-right: 14px;
+  padding: 11px 16px;
+  border: 1px solid #cddbf1;
+  border-radius: 10px;
+  background: #e9f0fd;
+  color: #284b83;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 180ms ease, box-shadow 180ms ease;
+}
+
+.profile :is(button, input[type="file"], select, textarea):focus-visible,
+.profile :global(.action):focus-visible {
+  outline: 3px solid #5689df;
+  outline-offset: 4px;
+}
+
+.profile button:disabled {
+  background: #e9eef6;
+  border-color: #d7dfec;
+  color: #6a7890;
+  opacity: 1;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .profile button:enabled:hover,
+  .profile a:global(.action):hover {
+    transform: translateY(-2px);
+    border-color: #91add5;
+    box-shadow: 0 7px 16px #2947831c;
+  }
+
+  .profile button:global(.action):enabled:hover,
+  .profile a:global(.action):hover {
+    background: linear-gradient(135deg, #3e74c6, #315591);
+    box-shadow: 0 8px 20px #29478330;
+  }
+
+  .profile :global(#cv) button[type="button"]:enabled:hover,
+  .profile :global(#analyse) > div > button:global(.action):enabled:hover {
+    background: #e5eeff;
+  }
+
+  .profile :global(#cv) button[type="button"] + button:enabled:hover {
+    background: #fff1f2;
+    border-color: #d6a8ad;
+  }
+
+  .profile a:global(.action):hover svg { transform: translateX(3px); }
+  .profile input[type="file"]:hover::file-selector-button { background: #dce8fc; }
+}
+
+.profile button:enabled:active,
+.profile a:global(.action):active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px #213c6b1a;
+}
+
+@media (max-width: 540px) {
+  .profile :global(.action) { width: 100%; }
+  .profile input[type="file"]::file-selector-button { padding-inline: 12px; margin-right: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile button,
+  .profile :global(.action),
+  .profile :global(.action) svg,
+  .profile input[type="file"]::file-selector-button { transition: none; }
+  .profile button:enabled:is(:hover, :active),
+  .profile a:global(.action):is(:hover, :active),
+  .profile a:global(.action):hover svg { transform: none; }
+}
