@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import RadarChart from "@/components/radar-chart";
 import { Badge } from "@/components/ui/badge";
 import { DEPARTEMENTS } from "@/features/market/departements";
 import { dataEmploiUrl, escoPage, offersTrend, offersUrl } from "@/features/market/display";
 import type { NormalizedSkill } from "@/features/market/esco";
 import type { AxisScore, DetectedSkill, MarketFitResult, RankedJob } from "@/features/market/jobs";
-import { readProfile, readServerProfile, subscribeProfile, type ProfileSnapshot } from "./profile-store";
+import { buildAnalysisReport, downloadTextFile } from "./cv-report";
+import { readProfile, readServerProfile, subscribeProfile, updateProfile, type ProfileSnapshot } from "@/features/profile/store";
 
-type Analysis = { id: number; key: string; result: MarketFitResult };
+type Analysis = { id: number; key: string; text: string; at: Date; result: MarketFitResult };
 type Skill = NormalizedSkill<DetectedSkill>;
 
 const analysisError = "L’analyse n’a pas pu aboutir. Réessayez.";
@@ -74,6 +75,17 @@ export default function MarketFit() {
   const ready = Boolean(profile.text.trim());
   const stale = analysis !== null && analysis.key !== profileKey(profile);
 
+  // Transmet les compétences repérées et le métier recommandé à l’agent d’écart de compétences.
+  useEffect(() => {
+    if (!analysis) return;
+    if (stale) {
+      updateProfile({ skills: [], jobTitle: "" });
+      return;
+    }
+    const names = [...new Set(analysis.result.skills.flatMap(({ matches }) => matches.map(({ name }) => name)))];
+    updateProfile({ skills: names, jobTitle: analysis.result.jobs[0]?.label ?? "" });
+  }, [analysis, stale]);
+
   async function analyse() {
     if (pending || !ready) return;
     const snapshot = profile;
@@ -90,7 +102,7 @@ export default function MarketFit() {
         setError(body && "error" in body ? body.error : analysisError);
         return;
       }
-      setAnalysis({ id: (analysis?.id ?? 0) + 1, key: profileKey(snapshot), result: body });
+      setAnalysis({ id: (analysis?.id ?? 0) + 1, key: profileKey(snapshot), text: snapshot.text, at: new Date(), result: body });
     } catch {
       setError(analysisError);
     } finally {
@@ -119,6 +131,16 @@ export default function MarketFit() {
         <p className="mt-3 text-sm text-muted-foreground">Le profil a changé depuis l’analyse. Relancez-la pour mettre les résultats à jour.</p>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+
+      {analysis && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" className="action"
+            onClick={() => downloadTextFile(buildAnalysisReport(analysis.text, analysis.result, analysis.at), `skilltrack-analyse-${analysis.at.toISOString().slice(0, 10)}.txt`)}>
+            Télécharger l’analyse complète (.txt)
+          </button>
+          <span className="text-xs text-muted-foreground">CV masqué, compétences, métiers, écarts, marché et données brutes.</span>
+        </div>
+      )}
 
       {analysis && (
         <AnalysisResult key={analysis.id} result={analysis.result} dimmed={stale || pending} />

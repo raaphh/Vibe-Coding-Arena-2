@@ -76,7 +76,8 @@ function readDataset(dataset: EurostatDataset): EurostatMarket {
       // JSON-stat stores the last dimension as the fastest varying coordinate.
       flatIndex = flatIndex * dataset.size[dimensionIndex] + position;
     }
-    const value = dataset.value?.[flatIndex];
+    const values = dataset.value;
+    const value = Array.isArray(values) ? values[flatIndex] : values?.[String(flatIndex)];
     return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
   }
 

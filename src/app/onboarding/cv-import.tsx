@@ -9,7 +9,7 @@ import {
   MAX_CV_SIZE_MB,
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
-import { updateProfile } from "./profile-store";
+import { updateProfile } from "@/features/profile/store";
 
 // Le worker PDF.js est servi localement depuis /public ; aucun document n’est envoyé à une API.
 
@@ -87,6 +87,7 @@ export default function CvImport() {
         setError("Aucun texte n’a été trouvé. Le PDF est peut-être un scan image ; utilisez un PDF avec texte sélectionnable ou un DOCX.");
         return;
       }
+      updateProfile({ skills: [], jobTitle: "" });
       setDraft({ ...extracted, text });
       setNotice("CV lu dans le navigateur. Le texte masqué reste temporaire sur cette page.");
       form.reset();
@@ -120,6 +121,7 @@ export default function CvImport() {
   }
 
   function clearDraft() {
+    updateProfile({ skills: [], jobTitle: "" });
     setDraft(null);
     setError("");
     setNotice("Le texte a été effacé de cette page.");

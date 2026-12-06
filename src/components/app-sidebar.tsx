@@ -20,7 +20,7 @@ const items = [
   { label: "Profil", href: "/onboarding", icon: FileBadge2 },
   { label: "Marché", href: "/marche", icon: TrendingUp },
   { label: "Coach prédictif", href: "/coach", icon: Target },
-  { label: "Opportunités", href: "/opportunites", icon: BriefcaseBusiness, count: "186" },
+  { label: "Opportunités", href: "/opportunities", icon: BriefcaseBusiness },
 ];
 
 export default function AppSidebar() {
@@ -33,7 +33,7 @@ export default function AppSidebar() {
       </Link>
       <p className="mb-4 px-4 text-xs font-extrabold tracking-[0.12em] text-[#aebcdd]">ESPACE CARRIÈRE</p>
       <nav aria-label="Espace carrière" className="space-y-1">
-        {items.map(({ label, href, icon: Icon, count }) => {
+        {items.map(({ label, href, icon: Icon }) => {
           const active = pathname === (href.includes("#") ? href.split("#")[0] : href);
           return (
             <Link key={label} href={href} aria-current={active ? "page" : undefined}
@@ -41,7 +41,6 @@ export default function AppSidebar() {
               className={`flex min-h-12 items-center gap-4 rounded-xl px-4 text-[15px] transition ${active ? "bg-white font-semibold" : "text-[#d1d9ec] hover:bg-white/10 hover:text-white"}`}>
               <Icon size={19} aria-hidden="true" />
               <span className="flex-1">{label}</span>
-              {count && <span className="rounded-full bg-[#e6a16f] px-2.5 py-1 text-xs font-bold text-white">{count}</span>}
             </Link>
           );
         })}

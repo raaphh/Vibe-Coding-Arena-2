@@ -1,6 +1,7 @@
 import AppSidebar from "@/components/app-sidebar";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Check, FileBadge2, Target } from "lucide-react";
+import { ArrowRight, Check, FileBadge2, Target } from "lucide-react";
 import CvImport from "./cv-import";
 import MarketFit from "./market-fit";
 
@@ -22,10 +23,11 @@ export default function Onboarding() {
                 </div>
 
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
-                  <p className="mb-4 text-[10px] font-bold tracking-[0.12em] text-[#c8d5ef]">PARCOURS EN 2 ÉTAPES</p>
+                  <p className="mb-4 text-[10px] font-bold tracking-[0.12em] text-[#c8d5ef]">PARCOURS EN 3 ÉTAPES</p>
                   <ol className="space-y-5">
                     <Step number="01" title="Importez le CV" text="PDF, DOC ou DOCX" active />
-                    <Step number="02" title="Lancez l’analyse" text="Compétences et métiers cibles" last />
+                    <Step number="02" title="Lancez l’analyse" text="Compétences et métiers cibles" />
+                    <Step number="03" title="Trouvez vos opportunités" text="Écarts et formations" last />
                   </ol>
                 </div>
               </div>
@@ -39,6 +41,9 @@ export default function Onboarding() {
             <div className="space-y-3">
               <SectionIntro number="02" icon={<Target size={18} />} title="Votre analyse de profil" />
               <MarketFit />
+              <Link href="/opportunities" className="action inline-flex items-center gap-2">
+                Étape suivante : mes opportunités <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </main>
@@ -46,6 +51,8 @@ export default function Onboarding() {
     </div>
   );
 }
+
+/* SectionIntro et Step : inchangés */
 
 function SectionIntro({ number, icon, title, text }: { number: string; icon: ReactNode; title: string; text?: string }) {
   return (

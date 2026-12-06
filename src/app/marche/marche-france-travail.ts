@@ -158,7 +158,7 @@ function tokenPattern(pattern: string, flags = "iu") {
   return new RegExp(String.raw`(?:^|[^\p{L}\p{N}_])(?:${pattern})(?![\p{L}\p{N}_])`, flags);
 }
 
-const trackedTechnologies: readonly [string, RegExp][] = [
+export const trackedTechnologies: readonly [string, RegExp][] = [
   ["TypeScript", tokenPattern("TypeScript")],
   ["JavaScript", tokenPattern("JavaScript|ECMAScript")],
   ["React", tokenPattern(String.raw`React(?![\s-]+[Nn][Aa][Tt][Ii][Vv][Ee]\b)(?:\.js|JS)?`, "u")],

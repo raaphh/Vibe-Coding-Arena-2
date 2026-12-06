@@ -12,7 +12,7 @@ const items = [
   { href: "/dashboard", label: "Tableau de bord", Icon: LayoutGrid },
   { href: "/marche", label: "Marché", Icon: TrendingUp },
   { href: "/passeport", label: "Passeport", Icon: IdCard },
-  { href: "/opportunites", label: "Opportunités", Icon: BriefcaseBusiness },
+  { href: "/opportunities", label: "Opportunités", Icon: BriefcaseBusiness },
 ];
 
 function initials(name: string) {
