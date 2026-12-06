@@ -42,18 +42,46 @@ async function extractDocx(file: File): Promise<ExtractedCv> {
   return { text: result.value, pageCount: null };
 }
 
+const demoCv: ExtractedCv = {
+  pageCount: null,
+  text: `PROFIL
+Étudiant en cinquième année d'informatique, à la recherche d’un stage de fin d’études.
+
+COMPÉTENCES TECHNIQUES
+C, C++, Python, TypeScript, JavaScript, Svelte, Linux, Docker, MySQL, SQLite, PostgreSQL, API REST et DevOps avec GitHub Actions.
+
+EXPÉRIENCE
+Stage de quatre mois : création d’un site web pour centraliser et automatiser des tâches réseau.
+
+FORMATION ET PROJETS
+Algorithmique, administration système et réseau, création de machines virtuelles, programmation graphique et orientée objet.
+Projets : jeux d’arcade, application de communication en réseau, automatisation de tâches via une application web et intelligence artificielle pour un jeu de stratégie.
+Cours : développement logiciel, cybersécurité et réseaux.
+
+LANGUES
+Français et anglais (B2).
+
+COMPÉTENCES TRANSVERSALES
+Travail en équipe, communication, curiosité et adaptabilité.`,
+};
+
 export default function CvImport() {
-  const [draft, setDraft] = useState<ExtractedCv | null>(() => {
-    const text = readProfile().text;
-    return text ? { text, pageCount: null } : null;
-  });
+  const [draft, setDraft] = useState<ExtractedCv | null>(demoCv);
+  const [initialized, setInitialized] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    const text = readProfile().text;
+    if (text) setDraft({ text, pageCount: null });
+    setInitialized(true);
+  }, []);
+
+  useEffect(() => {
+    if (!initialized) return;
     updateProfile({ text: draft?.text ?? "", origin: "cv", busy: pending });
-  }, [draft, pending]);
+  }, [draft, pending, initialized]);
 
   async function importCv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -138,7 +166,7 @@ export default function CvImport() {
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eaf0fc] text-sm font-bold text-[#34589e]">CV</span>
         <div>
-          <h2 id="cv-import-heading" className="text-xl font-semibold text-[#26344f]">Importer mon CV</h2>
+          <h2 id="cv-import-heading" className="text-xl font-semibold text-[#26344f]">{draft ? "CV prêt à analyser" : "Importer mon CV"}</h2>
         </div>
       </div>
 
@@ -161,7 +189,9 @@ export default function CvImport() {
       )}
 
       {draft && (
-        <div className="mt-5 grid gap-3 border-t border-[#e8ecf2] pt-5">
+        <details className="mt-4 border-t border-[#e8ecf2] pt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-[#34538e]">Relire ou remplacer le CV masqué</summary>
+          <div className="mt-3 grid gap-3">
           <div>
             <h3 className="font-semibold text-[#26344f]">Relire le texte masqué</h3>
             {draft.pageCount !== null && <p className="mt-1 text-sm text-[#778195]">{draft.pageCount} {draft.pageCount === 1 ? "page lue" : "pages lues"}</p>}
@@ -175,8 +205,9 @@ export default function CvImport() {
             <button type="button" className="action" onClick={exportText}>Télécharger le texte masqué (.txt)</button>
             <button type="button" className="rounded-lg border border-[#d6deeb] px-4 py-2 text-sm font-semibold text-[#34538e] hover:bg-[#f7f9fc]" onClick={clearDraft}>Effacer</button>
           </div>
-          <p className="text-xs leading-5 text-[#778195]">Le CV reste dans la mémoire de cette page. Rechargez-la ou cliquez sur « Effacer » pour le retirer.</p>
-        </div>
+          <p className="text-xs leading-5 text-[#778195]">Cliquez sur « Effacer » pour retirer le texte et importer un autre CV.</p>
+          </div>
+        </details>
       )}
 
       {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff0ef] p-3 text-sm text-[#9b3c37]">{error}</p>}

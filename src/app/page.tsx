@@ -38,7 +38,6 @@ function DashboardPreview() {
           <div className={`${styles.previewNav} ${styles.previewActive}`}><BarChart3 size={15} /> Vue d’ensemble</div>
           <div className={styles.previewNav}><TrendingUp size={15} /> Marché</div>
           <div className={styles.previewNav}><BriefcaseBusiness size={15} /> Opportunités</div>
-          <div className={styles.previewNav}><Target size={15} /> Coach prédictif</div>
           <div className={styles.sidebarProfile}><span className={styles.avatar}>CM</span><span><b>Camille Martin</b><small>Développeuse web</small></span></div>
         </aside>
         <div className={styles.previewMain}>

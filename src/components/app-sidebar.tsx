@@ -20,7 +20,6 @@ const items = [
   { label: "Tableau de bord", href: "/dashboard", icon: House },
   { label: "Profil", href: "/onboarding", icon: FileBadge2 },
   { label: "Marché", href: "/marche", icon: TrendingUp },
-  { label: "Coach prédictif", href: "/coach", icon: Target },
   { label: "Opportunités", href: "/opportunities", icon: BriefcaseBusiness },
 ];
 

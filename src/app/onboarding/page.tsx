@@ -20,13 +20,13 @@ export default function Onboarding() {
               <div className="grid gap-8 lg:grid-cols-[1fr_320px] lg:items-center">
                 <div className="max-w-2xl">
                   <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Préparons votre profil</h1>
-                  <p className="mt-3 text-sm leading-6 text-[#e0e8fa] sm:text-base">Importez votre CV, relisez le texte masqué, puis découvrez les compétences et métiers qui correspondent à votre parcours. Aucun compte n’est nécessaire.</p>
+                  <p className="mt-3 text-sm leading-6 text-[#e0e8fa] sm:text-base">Le CV de démonstration est déjà chargé et masqué. Lancez l’analyse pour découvrir les compétences et métiers qui correspondent au parcours.</p>
                 </div>
 
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
                   <p className="mb-4 text-[10px] font-bold tracking-[0.12em] text-[#c8d5ef]">PARCOURS EN 3 ÉTAPES</p>
                   <ol className="space-y-5">
-                    <Step number="01" title="Importez le CV" text="PDF, DOC ou DOCX" active />
+                    <Step number="01" title="CV prêt" text="Texte masqué prérempli" active />
                     <Step number="02" title="Lancez l’analyse" text="Compétences et métiers cibles" />
                     <Step number="03" title="Trouvez vos opportunités" text="Écarts et formations" last />
                   </ol>
@@ -35,7 +35,7 @@ export default function Onboarding() {
             </section>
 
             <div className="space-y-3">
-              <SectionIntro number="01" icon={<FileBadge2 size={18} />} title="Votre parcours" text="Importez votre CV." />
+              <SectionIntro number="01" icon={<FileBadge2 size={18} />} title="Votre parcours" text="Vous pouvez aussi importer votre propre CV." />
               <CvImport />
             </div>
 
