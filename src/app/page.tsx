@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowRight,
@@ -17,25 +18,22 @@ import {
   X,
 } from "lucide-react";
 import styles from "./page.module.css";
+import BrandLogo from "@/components/brand-logo";
 
 function Brand() {
   return (
-    <a className={styles.brand} href="#accueil" aria-label="SkillTrack, accueil">
-      <svg className={styles.brandMark} viewBox="0 0 42 42" fill="none" aria-hidden="true">
-        <rect x="7.2" y="7.2" width="27.6" height="27.6" rx="8" transform="rotate(45 21 21)" stroke="currentColor" strokeWidth="2.4" />
-        <circle cx="21" cy="21" r="4.3" fill="#F4B17C" />
-      </svg>
-      <span>SkillTrack</span>
+    <a className={styles.brand} href="#accueil" aria-label="GPSkill, accueil">
+      <BrandLogo />
     </a>
   );
 }
 
 function DashboardPreview() {
   return (
-    <div className={styles.previewShell} aria-label="Aperçu de l’espace SkillTrack">
+    <div className={styles.previewShell} aria-label="Aperçu de l’espace GPSkill">
       <div className={styles.previewWindow}>
         <aside className={styles.previewSidebar}>
-          <div className={styles.previewBrand}><span className={styles.miniMark}><i /></span><b>SkillTrack</b></div>
+          <Link href="/" aria-label="GPSkill, accueil" className={styles.previewBrand}><BrandLogo compact onDark /></Link>
           <small>ESPACE CARRIÈRE</small>
           <div className={`${styles.previewNav} ${styles.previewActive}`}><BarChart3 size={15} /> Vue d’ensemble</div>
           <div className={styles.previewNav}><TrendingUp size={15} /> Marché</div>
@@ -99,7 +97,7 @@ export default function Page() {
       <main>
         <section className={styles.hero}>
           <div className={styles.container + " " + styles.heroGrid}>
-            <div className={styles.heroCopy}><span className={styles.kicker}><i /> VOTRE ESPACE CARRIÈRE IT</span><h1>Votre expérience<br /><span>fait la différence.</span></h1><p>Comprenez la valeur de vos compétences, voyez ce que recherche le marché et découvrez votre prochaine étape.</p><div className={styles.heroActions}><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Faire mon bilan <ArrowRight size={18} /></button><a className={styles.secondaryButton} href="#fonctionnement">Découvrir SkillTrack <span>↓</span></a></div><div className={styles.assurances}><span><Check size={15} /> Un profil appuyé sur des preuves</span><span><LockKeyhole size={14} /> Vos données restent privées</span></div></div>
+            <div className={styles.heroCopy}><span className={styles.kicker}><i /> VOTRE ESPACE CARRIÈRE IT</span><h1>Votre expérience<br /><span>fait la différence.</span></h1><p>Comprenez la valeur de vos compétences, voyez ce que recherche le marché et découvrez votre prochaine étape.</p><div className={styles.heroActions}><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Faire mon bilan <ArrowRight size={18} /></button><a className={styles.secondaryButton} href="#fonctionnement">Découvrir GPSkill <span>↓</span></a></div><div className={styles.assurances}><span><Check size={15} /> Un profil appuyé sur des preuves</span><span><LockKeyhole size={14} /> Vos données restent privées</span></div></div>
             <div className={styles.heroVisual}><div className={styles.orb} /><DashboardPreview /></div>
           </div>
           <div className={styles.container + " " + styles.heroFootnote}><b>UN BILAN CLAIR, DES PREUVES VÉRIFIABLES, UNE TRAJECTOIRE SOURCÉE.</b><span>Pour les professionnels de l’IT et celles et ceux qui y évoluent.</span></div>
@@ -107,7 +105,7 @@ export default function Page() {
 
         <section className={styles.proofStrip}><div className={styles.container + " " + styles.proofGrid}><div className={styles.proofIntro}>Votre carrière mérite<br />une lecture plus claire.</div><Proof icon={<FileCheck2 size={19} />} title="Des preuves" text="Vos compétences reliées à des sources" /><Proof icon={<BarChart3 size={19} />} title="Des repères marché" text="Tendances, offres et métiers" /><Proof icon={<Target size={19} />} title="Une prochaine étape" text="Un plan adapté à votre objectif" /></div></section>
 
-        <section className={styles.section} id="bilan"><div className={styles.container}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>UN PROFIL QUI VOUS RESSEMBLE</span><h2>Faites le point.<br /><span>Avancez avec confiance.</span></h2></div><p>Votre CV raconte une partie de votre parcours. SkillTrack rassemble vos expériences, projets et certifications pour vous aider à mieux comprendre ce que vous savez déjà faire.</p></div><div className={styles.benefitGrid}><Benefit icon={<Sparkles size={22} />} number="01" eyebrow="VOTRE PASSEPORT" title="Vos compétences, avec leurs preuves" text="Reliez votre expérience à des projets, certifications et sources vérifiables. Vous gardez la main sur ce que vous partagez." detail={<div className={styles.evidence}><span><Check size={13} /></span><div><b>Projet React</b><small>CV · texte masqué</small></div><strong>Vérifiée</strong></div>} /><Benefit icon={<TrendingUp size={22} />} number="02" eyebrow="LE MARCHÉ" title="Des tendances sourcées et datées" text="Explorez les métiers, compétences et technologies recherchés. Chaque indicateur doit vous aider à comprendre une évolution." detail={<div className={styles.marketMini}><span>React</span><i><b /></i><strong>En hausse</strong><small>Exemple d’indicateurs · Données à connecter</small></div>} /><Benefit icon={<Target size={22} />} number="03" eyebrow="VOTRE TRAJECTOIRE" title="Un plan qui part de votre objectif" text="Choisissez un poste, un secteur et un horizon. Identifiez les compétences à renforcer et les prochaines actions possibles." detail={<div className={styles.nextStep}><b>01</b><span><strong>Renforcer SQL</strong><small>Priorité pour votre objectif</small></span><ArrowRight size={17} /></div>} /></div></div></section>
+        <section className={styles.section} id="bilan"><div className={styles.container}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>UN PROFIL QUI VOUS RESSEMBLE</span><h2>Faites le point.<br /><span>Avancez avec confiance.</span></h2></div><p>Votre CV raconte une partie de votre parcours. GPSkill rassemble vos expériences, projets et certifications pour vous aider à mieux comprendre ce que vous savez déjà faire.</p></div><div className={styles.benefitGrid}><Benefit icon={<Sparkles size={22} />} number="01" eyebrow="VOTRE PASSEPORT" title="Vos compétences, avec leurs preuves" text="Reliez votre expérience à des projets, certifications et sources vérifiables. Vous gardez la main sur ce que vous partagez." detail={<div className={styles.evidence}><span><Check size={13} /></span><div><b>Projet React</b><small>CV · texte masqué</small></div><strong>Vérifiée</strong></div>} /><Benefit icon={<TrendingUp size={22} />} number="02" eyebrow="LE MARCHÉ" title="Des tendances sourcées et datées" text="Explorez les métiers, compétences et technologies recherchés. Chaque indicateur doit vous aider à comprendre une évolution." detail={<div className={styles.marketMini}><span>React</span><i><b /></i><strong>En hausse</strong><small>Exemple d’indicateurs · Données à connecter</small></div>} /><Benefit icon={<Target size={22} />} number="03" eyebrow="VOTRE TRAJECTOIRE" title="Un plan qui part de votre objectif" text="Choisissez un poste, un secteur et un horizon. Identifiez les compétences à renforcer et les prochaines actions possibles." detail={<div className={styles.nextStep}><b>01</b><span><strong>Renforcer SQL</strong><small>Priorité pour votre objectif</small></span><ArrowRight size={17} /></div>} /></div></div></section>
 
         <section className={styles.process} id="fonctionnement"><div className={styles.container + " " + styles.processGrid}><div><span className={styles.eyebrow}>SIMPLE, À VOTRE RYTHME</span><h2>De votre parcours<br />à votre prochaine étape.</h2><p>Rassemblez les informations utiles pour prendre une décision éclairée sur la suite de votre carrière.</p><button className={styles.primaryButton} type="button" onClick={goToOnboarding}>Commencer mon bilan <ArrowRight size={17} /></button></div><div className={styles.steps}><Step number="01" icon={<FileCheck2 size={19} />} title="Importez votre parcours" text="Importez votre CV sans créer de compte." /><Step number="02" icon={<Sparkles size={19} />} title="Découvrez votre profil" text="Visualisez vos compétences, leur niveau et les éléments qui les appuient." /><Step number="03" icon={<Target size={19} />} title="Choisissez votre prochaine étape" text="Comparez votre profil au marché et construisez une trajectoire réaliste." /></div></div></section>
 
@@ -116,7 +114,7 @@ export default function Page() {
         <section className={styles.ctaSection}><div className={styles.container + " " + styles.cta}><div><span className={styles.eyebrow}>VOTRE EXPÉRIENCE FAIT LA DIFFÉRENCE</span><h2>Prêt à voir votre parcours autrement ?</h2><p>Commencez par faire le point sur ce que vous savez déjà faire.</p></div><button className={styles.lightButton} type="button" onClick={goToOnboarding}>Commencer sans compte <ArrowRight size={18} /></button><div className={styles.ctaBars}><i /><i /><i /><i /></div></div></section>
       </main>
 
-      <footer className={styles.footer}><div className={styles.container + " " + styles.footerTop}><div><Brand /><p>Un bilan clair, des preuves vérifiables,<br />une trajectoire sourcée.</p></div><nav><a href="#fonctionnement">Comment ça marche</a><a href="#bilan">Votre bilan</a><a href="#confidentialite">Confidentialité</a></nav><span><LockKeyhole size={14} /> Vos données restent privées</span></div><div className={styles.container + " " + styles.footerBottom}><span>© {new Date().getFullYear()} SkillTrack</span><span>Les indicateurs présentés en exemple ne constituent pas une estimation réelle.</span><a href="#accueil">Retour en haut ↑</a></div></footer>
+      <footer className={styles.footer}><div className={styles.container + " " + styles.footerTop}><div><Brand /><p>Un bilan clair, des preuves vérifiables,<br />une trajectoire sourcée.</p></div><nav><a href="#fonctionnement">Comment ça marche</a><a href="#bilan">Votre bilan</a><a href="#confidentialite">Confidentialité</a></nav><span><LockKeyhole size={14} /> Vos données restent privées</span></div><div className={styles.container + " " + styles.footerBottom}><span>© {new Date().getFullYear()} GPSkill</span><span>Les indicateurs présentés en exemple ne constituent pas une estimation réelle.</span><a href="#accueil">Retour en haut ↑</a></div></footer>
       
     </div>
   );

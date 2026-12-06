@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandLogo from "./brand-logo";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BriefcaseBusiness, IdCard, LayoutGrid, LockKeyhole, LogOut, Target, TrendingUp } from "lucide-react";
@@ -36,12 +37,8 @@ export default function AppShell({ user, children }: { user: ShellUser; children
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <Link href="/" className={styles.brand} aria-label="SkillTrack, accueil">
-          <svg width="34" height="34" viewBox="0 0 96 96" aria-hidden="true">
-            <rect x="20" y="20" width="56" height="56" rx="15" transform="rotate(45 48 48)" fill="none" stroke="#fff" strokeWidth="6" />
-            <circle cx="48" cy="48" r="11" fill="#F4B17C" />
-          </svg>
-          SkillTrack
+        <Link href="/" className={styles.brand} aria-label="GPSkill, accueil">
+          <BrandLogo onDark />
         </Link>
         <p className={styles.section}>ESPACE CARRIÈRE</p>
         <nav aria-label="Navigation principale" className={styles.nav}>

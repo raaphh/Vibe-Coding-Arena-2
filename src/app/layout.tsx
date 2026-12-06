@@ -5,7 +5,8 @@ import "./globals.css";
 import SiteShell from "../components/site-shell";
 
 export const metadata: Metadata = {
-  title: { default: "SkillTrack", template: "%s · SkillTrack" },
+  title: { default: "GPSkill", template: "%s · GPSkill" },
+  icons: { icon: "/gpskill-icon.svg", apple: "/logo.png" },
   description: "Reliez vos compétences à leurs preuves et aux attentes du marché.",
 };
 

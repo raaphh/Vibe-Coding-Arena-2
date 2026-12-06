@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandLogo from "./brand-logo";
 import { usePathname } from "next/navigation";
 import {
   BriefcaseBusiness,
@@ -27,9 +28,8 @@ export default function AppSidebar() {
   const pathname = usePathname();
   return (
     <aside className="hidden w-[296px] shrink-0 flex-col bg-[#1e3264] px-4 py-7 text-white lg:flex">
-      <Link href="/dashboard" className="mb-12 flex items-center gap-3 px-3 text-[25px] font-bold tracking-tight">
-        <span className="grid size-10 place-items-center rounded-xl border-2 border-white/80 text-[#f4b17c]">◆</span>
-        SkillTrack
+      <Link href="/" aria-label="GPSkill, accueil" className="mb-12 flex items-center gap-3 px-3 text-[25px] font-bold tracking-tight">
+        <BrandLogo onDark />
       </Link>
       <p className="mb-4 px-4 text-xs font-extrabold tracking-[0.12em] text-[#aebcdd]">ESPACE CARRIÈRE</p>
       <nav aria-label="Espace carrière" className="space-y-1">
