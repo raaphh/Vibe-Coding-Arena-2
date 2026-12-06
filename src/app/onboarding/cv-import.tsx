@@ -9,7 +9,8 @@ import {
   MAX_CV_SIZE_MB,
 } from "@/features/cv/import";
 import { redactCvText } from "@/features/cv/redact";
-import { updateProfile } from "@/features/profile/store";
+import { readProfile, updateProfile } from "@/features/profile/store";
+import { clearDashboardAnalysis } from "@/features/profile/analysis-store";
 
 // Le worker PDF.js est servi localement depuis /public ; aucun document n’est envoyé à une API.
 
@@ -42,7 +43,10 @@ async function extractDocx(file: File): Promise<ExtractedCv> {
 }
 
 export default function CvImport() {
-  const [draft, setDraft] = useState<ExtractedCv | null>(null);
+  const [draft, setDraft] = useState<ExtractedCv | null>(() => {
+    const text = readProfile().text;
+    return text ? { text, pageCount: null } : null;
+  });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -87,6 +91,7 @@ export default function CvImport() {
         setError("Aucun texte n’a été trouvé. Le PDF est peut-être un scan image ; utilisez un PDF avec texte sélectionnable ou un DOCX.");
         return;
       }
+      clearDashboardAnalysis();
       updateProfile({ skills: [], jobTitle: "" });
       setDraft({ ...extracted, text });
       setNotice("CV lu dans le navigateur. Le texte masqué reste temporaire sur cette page.");
@@ -121,6 +126,7 @@ export default function CvImport() {
   }
 
   function clearDraft() {
+    clearDashboardAnalysis();
     updateProfile({ skills: [], jobTitle: "" });
     setDraft(null);
     setError("");

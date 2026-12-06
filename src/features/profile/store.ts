@@ -1,4 +1,6 @@
 // Le CV reste en mémoire. Seuls le métier et les compétences sont sauvegardés dans l’onglet.
+import { markDashboardAnalysisStale } from "./analysis-store";
+
 export type ProfileSnapshot = {
   text: string;
   origin: "cv";
@@ -15,6 +17,10 @@ let restored = false;
 const listeners = new Set<() => void>();
 
 export function updateProfile(patch: Partial<ProfileSnapshot>) {
+  if ("text" in patch && snapshot.text.trim() && patch.text?.trim() !== snapshot.text.trim()) {
+    markDashboardAnalysisStale();
+    patch = { ...patch, skills: [], jobTitle: "" };
+  }
   const next = { ...snapshot, ...patch };
   const keys = Object.keys(patch) as (keyof ProfileSnapshot)[];
   if (keys.every((key) => Object.is(next[key], snapshot[key]))) return;
